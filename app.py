@@ -1,5 +1,6 @@
 
 import streamlit as st
+import pandas as pd
 
 st.title("Tips Calculator")
 
@@ -10,7 +11,6 @@ pratidin = st.number_input("एक दिनको tips कति?", min_value=0
 if st.button("हिसाब गर्नुहोस्"):
     amount = din * pratidin
     st.success(f"{naam} ले जम्मा {amount} पाउँछ")
-    import pandas as pd
 
 st.title("Tips File Upload")
 
