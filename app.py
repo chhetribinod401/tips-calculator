@@ -347,6 +347,13 @@ if abs(total - paid) < 0.01:
     st.success("हिसाब मिल्यो / Total matched")
 else:
     st.error(f"हिसाब फरक: {total - paid:.2f}")
+st.subheader("Amount / Reste Total")
+left, right = st.columns(2)
+left.metric("Dining Amount Total", f"{dining['Amount'].sum():.0f}")
+left.metric("Dining Reste Total", f"{dining['Reste'].sum():.0f}")
+right.metric("Kitchen Amount Total", f"{kitchen['Amount'].sum():.0f}")
+right.metric("Kitchen Reste Total", f"{kitchen['Reste'].sum():.0f}")
+
 st.subheader("Staff संख्या आफै")
 c1, c2, c3 = st.columns(3)
 c1.metric("Dining staff", len(dining))
