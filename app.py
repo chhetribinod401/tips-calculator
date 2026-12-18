@@ -2,20 +2,47 @@
 import streamlit as st
 import pandas as pd
 
-st.title("Tips Auto हिसाब")
+lang = st.selectbox("भाषा / Language", ["नेपाली", "English"])
+if lang == "नेपाली":
+    T = {
+        "title": "Tips Auto हिसाब", "total": "Total tips",
+        "driver_amt": "Driver लाई दिने (एक जनालाई)",
+        "driver_no": "Driver कति जना?", "month": "महिनाको जम्मा दिन",
+        "driver_total": "Driver जम्मा", "reste": "बाँकी (Reste)",
+        "new_name": "नयाँ नाम", "add": "नाम थप्नुहोस्",
+        "del_name": "हटाउने नाम छान्नुहोस्", "delete": "नाम हटाउनुहोस्",
+        "per_day": "Per day", "per_person": "Per person per day",
+        "partial": "Full नगरेको", "jana": "जना", "jamma": "जम्मा",
+        "full_no": "Full दिन काम गर्ने",
+        "full_amt": "Full दिन काम गर्नेले पाउने",
+    }
+else:
+    T = {
+        "title": "Tips Auto Calculation", "total": "Total tips",
+        "driver_amt": "Driver amount (per driver)",
+        "driver_no": "How many drivers?", "month": "Total days in month",
+        "driver_total": "Driver total", "reste": "Remaining (Reste)",
+        "new_name": "New name", "add": "Add name",
+        "del_name": "Select name to delete", "delete": "Delete name",
+        "per_day": "Per day", "per_person": "Per person per day",
+        "partial": "Not full month", "jana": "staff", "jamma": "total",
+        "full_no": "Full-day staff",
+        "full_amt": "Each full-day staff gets",
+    }
+st.title(T["title"])
 
-total_tips = st.number_input("Total tips", min_value=0.0, value=17160.0, step=10.0)
-driver_amount = st.number_input("Driver लाई दिने (एक जनालाई)", min_value=0.0, value=40.0, step=5.0)
-driver_count = st.number_input("Driver कति जना?", min_value=0, value=2, step=1)
-month_days = st.number_input("महिनाको जम्मा दिन", min_value=1, value=31, step=1)
+total_tips = st.number_input(T["total"], min_value=0.0, value=17160.0, step=10.0)
+driver_amount = st.number_input(T["driver_amt"], min_value=0.0, value=40.0, step=5.0)
+driver_count = st.number_input(T["driver_no"], min_value=0, value=2, step=1)
+month_days = st.number_input(T["month"], min_value=1, value=31, step=1)
 
 driver_total = driver_amount * driver_count
 reste = total_tips - driver_total
 dining_pool = reste * 0.75
 kitchen_pool = reste * 0.25
 
-st.write(f"Driver जम्मा: {driver_total:.2f}")
-st.write(f"बाँकी (Reste): {reste:.2f}")
+st.write(f"{T['driver_total']}: {driver_total:.2f}")
+st.write(f"{T['reste']}: {reste:.2f}")
 st.write(f"Dining 75%: {dining_pool:.2f}")
 st.write(f"Kitchen 25%: {kitchen_pool:.2f}")
 
@@ -51,6 +78,26 @@ def hisab(title, pool, names, days, half):
             "Half": half,
             "Advance": [0.0] * len(names),
         })
+    col1, col2 = st.columns(2)
+    with col1:
+        new_name = st.text_input(T["new_name"], key=title + "_new")
+        if st.button(T["add"], key=title + "_add") and new_name:
+            row = pd.DataFrame([{
+                "EMPLOYEE NAME": new_name, "Days": month_days,
+                "Half": False, "Advance": 0.0,
+            }])
+            st.session_state[key] = pd.concat(
+                [st.session_state[key], row], ignore_index=True)
+            st.rerun()
+    with col2:
+        names_now = list(st.session_state[key]["EMPLOYEE NAME"])
+        del_name = st.selectbox(T["del_name"], names_now,
+                                key=title + "_del_name")
+        if st.button(T["delete"], key=title + "_delete"):
+            data = st.session_state[key]
+            st.session_state[key] = data[
+                data["EMPLOYEE NAME"] != del_name].reset_index(drop=True)
+            st.rerun()
     df = st.session_state[key].copy()
     staff_count = len(df)
     per_day = pool / month_days
@@ -71,11 +118,11 @@ def hisab(title, pool, names, days, half):
     if not new_data.equals(st.session_state[key]):
         st.session_state[key] = new_data
         st.rerun()
-    st.write(f"Per day: {per_day:.2f}")
-    st.write(f"Per person per day: {per_person_day:.2f}")
-    st.write(f"Full नगरेको: {len(partial)} जना, जम्मा {partial_total:.2f}")
-    st.write(f"Full दिन काम गर्ने: {full_count} जना")
-    st.success(f"Full दिन काम गर्नेले पाउने: {full_amount:.2f}")
+    st.write(f"{T['per_day']}: {per_day:.2f}")
+    st.write(f"{T['per_person']}: {per_person_day:.2f}")
+    st.write(f"{T['partial']}: {len(partial)} {T['jana']}, {T['jamma']} {partial_total:.2f}")
+    st.write(f"{T['full_no']}: {full_count} {T['jana']}")
+    st.success(f"{T['full_amt']}: {full_amount:.2f}")
 
 
 hisab("Dining (75%)", dining_pool, dining_staff, dining_days, dining_half)
