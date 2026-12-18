@@ -5,6 +5,7 @@ import math
 from io import BytesIO
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Border, Side
+from openpyxl.worksheet.pagebreak import Break
 
 st.set_page_config(page_title="Tips Auto हिसाब", layout="wide")
 st.title("Entrecote Café de Paris - MSHEIREB")
@@ -385,6 +386,8 @@ def make_excel():
     ws["A2"].font = bold
     row = 4
     for title, df in [("Dining", dining), ("Kitchen", kitchen)]:
+        if title == "Kitchen":
+            ws.row_breaks.append(Break(id=row - 1))
         ws.cell(row, 1, title).font = Font(bold=True, size=12)
         row += 1
         table = print_table(df)
@@ -404,33 +407,10 @@ def make_excel():
             cell = ws.cell(row, col, float(table[name].sum()))
             cell.font, cell.border, cell.number_format = bold, border, "0.00"
         row += 2
-    ws.cell(row, 1, "Driver").font = Font(bold=True, size=12)
-    row += 1
-    for col, head in enumerate(["NO.", "EMPLOYEE NAME", "AMOUNT", "No. of Days Paid",
-                                "Remarks", "Reste of Amount", "Signature"], 1):
-        cell = ws.cell(row, col, head)
-        cell.font, cell.fill, cell.border = bold, fill, border
-    row += 1
-    for i, item in driver_clean.iterrows():
-        values = [i + 1, item["Name"], item["Amount"], item["Days"], "",
-                  item["Amount"], item["Signature"]]
-        for col, value in enumerate(values, 1):
-            ws.cell(row, col, value).border = border
-        row += 1
-    row += 1
-    for label, value in [("Total tips", total), ("Driver जम्मा", driver_total),
-                         ("बाँकी", reste_pool), ("Dining 75%", dining_pool),
-                         ("Kitchen 25%", kitchen_pool),
-                         ("Remarks जम्मा", all_staff["Remarks"].sum()),
-                         ("Reste जम्मा", all_staff["Reste"].sum() + driver_total),
-                         ("Adjustment", all_staff["Adjustment"].sum())]:
-        ws.cell(row, 2, label).font = bold
-        cell = ws.cell(row, 3, float(value))
-        cell.number_format = "0.00"
-        row += 1
     ws.print_area = f"A1:G{row - 1}"
     ws.sheet_properties.pageSetUpPr.fitToPage = True
     ws.page_setup.fitToWidth = 1
+    ws.page_setup.fitToHeight = 0
     ws.page_setup.orientation = "portrait"
     for title, data in [("Dining", st.session_state["dining_data"]),
                         ("Kitchen", st.session_state["kitchen_data"]),
@@ -447,28 +427,27 @@ def make_excel():
     return output.getvalue()
 
 def make_print_html():
-    driver_table = pd.DataFrame({
-        "NO.": range(1, len(driver_clean) + 1),
-        "EMPLOYEE NAME": driver_clean["Name"], "AMOUNT": driver_clean["Amount"],
-        "No. of Days Paid": driver_clean["Days"], "Remarks": "",
-        "Reste of Amount": driver_clean["Amount"],
-        "Signature": driver_clean["Signature"]})
     return f"""<html><head><meta charset="utf-8"><style>
-    body{{font-family:sans-serif}} table{{border-collapse:collapse;width:100%;margin-bottom:24px}}
-    th,td{{border:1px solid #999;padding:6px;text-align:left}} th{{background:#D9EAD3}}
-    td:last-child{{min-width:110px;height:28px}}</style></head><body>
+    @page{{size:A4 portrait;margin:10mm}}
+    body{{font-family:sans-serif;margin:0}}
+    .page{{page-break-after:always}}
+    .page:last-child{{page-break-after:auto}}
+    table{{border-collapse:collapse;width:100%}}
+    th,td{{border:1px solid #999;padding:4px;text-align:left;font-size:12px}}
+    th{{background:#D9EAD3}}
+    td:last-child{{min-width:110px;height:24px}}
+    h2,h3{{margin:4px 0}}</style></head><body>
+    <div class="page">
     <h2>Entrecote Café de Paris - MSHEIREB</h2>
     <h3>Cash&Card Tips Received from 1-{days_month} {month} {int(year)}</h3>
-    <p>Total tips: {total:.2f} | Driver: {driver_total:.2f} | बाँकी: {reste_pool:.2f}<br>
-    Dining 75%: {dining_pool:.2f} | Kitchen 25%: {kitchen_pool:.2f}</p>
     <h3>Dining</h3>{print_table(dining).to_html(index=False)}
+    </div>
+    <div class="page">
+    <h2>Entrecote Café de Paris - MSHEIREB</h2>
+    <h3>Cash&Card Tips Received from 1-{days_month} {month} {int(year)}</h3>
     <h3>Kitchen</h3>{print_table(kitchen).to_html(index=False)}
-    <h3>Driver</h3>{driver_table.to_html(index=False)}
-    <p>Remarks जम्मा: {all_staff['Remarks'].sum():.2f} |
-    Reste जम्मा: {all_staff['Reste'].sum() + driver_total:.2f} |
-    Adjustment: {all_staff['Adjustment'].sum():.2f}</p>
+    </div>
     <script>window.print()</script></body></html>"""
-
 st.subheader("Download / Print")
 st.download_button("Excel download", make_excel(),
                    f"tips-{month}-{int(year)}.xlsx",
