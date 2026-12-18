@@ -68,3 +68,66 @@ def hisab(title, pool, names, days):
             st.rerun()
     with col2:
         delete = st.selectbox("हटाउने नाम",
+                                  list(st.session_state[key]["Name"]),
+                              key=title + "del")
+        if st.button("नाम हटाउनुहोस्", key=title + "delete"):
+            data = st.session_state[key]
+            st.session_state[key] = data[data["Name"] != delete]
+            st.rerun()
+    df = st.session_state[key].copy()
+    per_person = pool / days_month / len(df)
+    df["Amount"] = df["Days"] * per_person
+    df.loc[df["Half"], "Amount"] /= 2
+    partial = df[df["Days"] < days_month]
+    full = df[df["Days"] >= days_month]
+    full_amount = (pool - partial["Amount"].sum()) / len(full)
+    df.loc[df["Days"] >= days_month, "Amount"] = full_amount
+    df["Reste"] = df["Amount"] - df["Advance"]
+    edited = st.data_editor(df, num_rows="dynamic",
+                            disabled=["Amount", "Reste"],
+                            key=title + str(days_month) + str(pool))
+    keep = edited[["Name", "Days", "Half", "Advance", "Signature"]]
+    if not keep.equals(st.session_state[key]):
+        st.session_state[key] = keep
+        st.rerun()
+    st.write(f"Full नगरेको: {len(partial)} जना")
+    st.success(f"Full गर्ने {len(full)} जनाले पाउने: {full_amount:.2f}")
+    return df
+
+
+dining = hisab("Dining", dining_pool, dining_names, dining_days)
+kitchen = hisab("Kitchen", kitchen_pool, kitchen_names,
+                [31] * len(kitchen_names))
+all_staff = pd.concat([dining, kitchen], ignore_index=True)
+
+paid = dining["Amount"].sum() + kitchen["Amount"].sum() + driver * drivers
+if abs(total - paid) < 0.01:
+    st.success("हिसाब मिल्यो / Total matched")
+else:
+    st.error(f"फरक: {total - paid:.2f}")
+
+st.subheader("कसले कति पाउँछ")
+st.bar_chart(all_staff, x="Name", y="Amount")
+top = all_staff.loc[all_staff["Amount"].idxmax()]
+low = all_staff.loc[all_staff["Amount"].idxmin()]
+st.write(f"सबैभन्दा धेरै: {top['Name']} - {top['Amount']:.2f}")
+st.write(f"सबैभन्दा कम: {low['Name']} - {low['Amount']:.2f}")
+st.write(f"औसत: {all_staff['Amount'].mean():.2f}")
+
+st.subheader("नाम खोज्नुहोस्")
+search = st.text_input("नाम लेख्नुहोस्")
+if search:
+    found = all_staff[all_staff["Name"].str.contains(
+        search, case=False, na=False)]
+    st.dataframe(found)
+
+excel = BytesIO()
+with pd.ExcelWriter(excel, engine="openpyxl") as writer:
+    dining.to_excel(writer, sheet_name="Dining", index=False)
+    kitchen.to_excel(writer, sheet_name="Kitchen", index=False)
+st.download_button("Excel download", excel.getvalue(),
+                   "tips-" + month.replace(" ", "-") + ".xlsx")
+st.download_button("CSV download", all_staff.to_csv(index=False),
+                   "tips.csv", "text/csv")
+message = f"{month} tips\nTotal: {total:.2f}\nDining: {dining_pool:.2f}\nKitchen: {kitchen_pool:.2f}"
+st.text_area("Message copy गर्नुहोस्", message)                          
