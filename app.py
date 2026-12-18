@@ -303,9 +303,10 @@ def hisab(title, pool, key):
     df["Reste"] = exact_reste.apply(math.floor) if round_reste else exact_reste
     df["Adjustment"] = exact_reste - df["Reste"]
     df.loc[~active, ["Reste", "Adjustment"]] = 0
+    df["Absent"] = (days_month - df["Days"]).clip(lower=0)
     df.insert(0, "NO.", range(1, len(df) + 1))
     edited = st.data_editor(
-        df, num_rows="dynamic", disabled=["NO.", "Amount", "Reste", "Adjustment"],
+        df, num_rows="dynamic", disabled=["NO.", "Absent", "Amount", "Reste", "Adjustment"],
         key=title + str(days_month) + str(round(pool, 2)) + str(len(df))
         + str(active.sum()) + str(round_reste))
     keep = clean_staff(edited)
