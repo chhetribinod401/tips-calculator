@@ -456,5 +456,5 @@ message = (f"{month} {int(year)} tips हिसाब\nTotal tips: {total:.2f}\n
            f"Kitchen 25%: {kitchen_pool:.2f}\nDining staff: {len(dining)} जना\n"
            f"Kitchen staff: {len(kitchen)} जना")
 st.text_area("Message copy गर्नुहोस्", message)
-st.caption("Tips Auto हिसाब - Binod")        ("Reste जम्मा", all_staff["Reste"].sum() + driver_total),
+st.caption("Tips Auto हिसाब - Binod")
                          
