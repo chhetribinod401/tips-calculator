@@ -12,6 +12,7 @@ if lang == "नेपाली":
         "new_name": "नयाँ नाम", "add": "नाम थप्नुहोस्",
         "del_name": "हटाउने नाम छान्नुहोस्", "delete": "नाम हटाउनुहोस्",
         "per_day": "Per day", "per_person": "Per person per day",
+
         "partial": "Full नगरेको", "jana": "जना", "jamma": "जम्मा",
         "full_no": "Full दिन काम गर्ने",
         "full_amt": "Full दिन काम गर्नेले पाउने",
@@ -258,3 +259,7 @@ if search:
         st.dataframe(found)
     else:
         st.write("नाम भेटिएन / Name not found")
+
+st.subheader("औसत / Average")
+st.write(f"जम्मा staff / Total staff: {len(chart_data)}")
+st.write(f"औसत पाउने / Average amount: {chart_data['Amount'].mean():.2f}")
