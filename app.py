@@ -278,4 +278,8 @@ st.download_button(
     st.subheader("Message बनाउनुहोस् / Make message")
 message = f"{month_name} tips हिसाब\nTotal tips: {total_tips:.2f}\nDining 75%: {dining_pool:.2f}\nKitchen 25%: {kitchen_pool:.2f}"
 st.text_area("Copy गरेर पठाउनुहोस् / Copy and send", message)
+st.subheader("प्रतिशत / Percent")
+if reste > 0:
+    st.write(f"Dining: {dining_pool / reste * 100:.0f}%")
+    st.write(f"Kitchen: {kitchen_pool / reste * 100:.0f}%")
 )
