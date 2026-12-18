@@ -53,7 +53,7 @@ def make_staff(names, days, remarks):
 
 def clean_staff(df):
     def clean_staff(df):
-    df = df.copy()
+    df = df.copy(); df["Name"] = df["Name"].astype(str); df["Days"] = pd.to_numeric(df["Days"], errors="coerce").fillna(0); df["HalfDays"] = pd.to_numeric(df["HalfDays"], errors="coerce").fillna(0) if "HalfDays" in df else (df["Days"].where(df["Half"].astype(bool), 0) if "Half" in df else 0); df["Remarks"] = pd.to_numeric(df["Remarks"], errors="coerce").fillna(0.0); df["Signature"] = df["Signature"].fillna("").astype(str); df["Hide"] = df["Hide"].fillna(False).astype(bool) if "Hide" in df else False; df["Delete"] = df["Delete"].fillna(False).astype(bool) if "Delete" in df else False; return df[["Name", "Days", "HalfDays", "Remarks", "Signature", "Hide", "Delete"]].reset_index(drop=True)
     def clean_staff(df):
     df = df.copy()
     df["Name"] = df["Name"].astype(str)
