@@ -38,24 +38,8 @@ DINING_DAYS = [31, 31, 31, 31, 30, 31, 31, 31, 31, 31, 31, 31, 31,
 DINING_REMARKS = [0, 300, 0, 100, 50, 0, 28, 60, 10, 0, 0, 10, 0,
                   0, 30, 0, 0, 0, 30, 0, 0, 0, 0, 0, 0, 0]
 KITCHEN_NAMES = ["RAMESH BAHADUR CHHETRI", "JAI KISHAN CHINTAPALLI", "CHRISTIAN UBA",
-    "PASHUPATI BURAKOTI", "SAIMON CHHETRI", "NAYAN RAI", "SSERUGO JULIUS",
-    "GEORGE KESSE", "DOUGLAS DOE", "SHOHAG CHANDRA DAS", "JAMES BOTAH",
-    "ROBERT KIPMOL", "SEBEKA MAGAR", "JAMES BEREKOH", "SOLOMON BOATENG",
-    "ANTHONY NIGIGE"]
-KITCHEN_REMARKS = [50, 10, 0, 10, 10, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-
-def make_staff(names, days, remarks):
-    return pd.DataFrame({
-        "Name": names, "Days": days,
-        "Half": [name.lower() in ("sanjay", "jag") for name in names],
-        "Remarks": [float(x) for x in remarks],
-        "Signature": [""] * len(names)})
-
-def clean_staff(df):
-    def clean_staff(df): df = df.copy(); df["Name"] = df["Name"].astype(str); df["Days"] = pd.to_numeric(df["Days"], errors="coerce").fillna(0); df["HalfDays"] = pd.to_numeric(df["HalfDays"], errors="coerce").fillna(0) if "HalfDays" in df else (df["Days"].where(df["Half"].astype(bool), 0) if "Half" in df else 0); df["Remarks"] = pd.to_numeric(df["Remarks"], errors="coerce").fillna(0.0); df["Signature"] = df["Signature"].fillna("").astype(str); df["Hide"] = df["Hide"].fillna(False).astype(bool) if "Hide" in df else False; df["Delete"] = df["Delete"].fillna(False).astype(bool) if "Delete" in df else False; return df[["Name", "Days", "HalfDays", "Remarks", "Signature", "Hide", "Delete"]].reset_index(drop=True)
-    def clean_driver(df): df = df.copy(); df["Name"] = df["Name"].astype(str); df["Days"] = pd.to_numeric(df["Days"], errors="coerce").fillna(0); df["Amount"] = pd.to_numeric(df["Amount"], errors="coerce").fillna(0.0); df["Signature"] = df["Signature"].fillna("").astype(str); return df[["Name", "Days", "Amount", "Signature"]].reset_index(drop=True)
-    df["Remarks"] = pd.to_numeric(df["Remarks"], errors="coerce").fillna(0.0)
-    df["Signature"] = df["Signature"].fillna("").astype(str)
+ "def clean_staff(df): df = df.copy(); df["Name"] = df["Name"].astype(str); df["Days"] = pd.to_numeric(df["Days"], errors="coerce").fillna(0); df["HalfDays"] = pd.to_numeric(df["HalfDays"], errors="coerce").fillna(0) if "HalfDays" in df else (df["Days"].where(df["Half"].astype(bool), 0) if "Half" in df else 0); df["Remarks"] = pd.to_numeric(df["Remarks"], errors="coerce").fillna(0.0); df["Signature"] = df["Signature"].fillna("").astype(str); df["Hide"] = df["Hide"].fillna(False).astype(bool) if "Hide" in df else False; df["Delete"] = df["Delete"].fillna(False).astype(bool) if "Delete" in df else False; return df[["Name", "Days", "HalfDays", "Remarks", "Signature", "Hide", "Delete"]].reset_index(drop=True)
+def clean_driver(df): df = df.copy(); df["Name"] = df["Name"].astype(str); df["Days"] = pd.to_numeric(df["Days"], errors="coerce").fillna(0); df["Amount"] = pd.to_numeric(df["Amount"], errors="coerce").fillna(0.0); df["Signature"] = df["Signature"].fillna("").astype(str); return df[["Name", "Days", "Amount", "Signature"]].reset_index(drop=True)
     for col in ("Hide", "Delete"):
         if col not in df:
             df[col] = False
