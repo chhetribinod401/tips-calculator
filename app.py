@@ -285,4 +285,8 @@ if st.button("Toast देखाउनुहोस्"):
 st.code('print("नमस्ते")')
 st.subheader("Error box")
 st.error("यो error हो")
+st.subheader("Staff संख्या आफै")
+st.metric("Dining staff", len(dining))
+st.metric("Kitchen staff", len(kitchen))
+st.metric("जम्मा staff", len(all_staff))
 
