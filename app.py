@@ -365,7 +365,20 @@ def print_table(df):
     table = df[["NO.", "Name", "Amount", "Days", "Remarks", "Reste", "Signature"]].copy()
     table.columns = ["NO.", "EMPLOYEE NAME", "AMOUNT", "No. of Days Paid",
                      "Remarks", "Reste of Amount", "Signature"]
+    for col in ["AMOUNT", "Remarks", "Reste of Amount"]:
+        table[col] = table[col].round(0).astype(int)
     return table
+
+def print_html_table(df):
+    table = print_table(df)
+    total_row = {"NO.": "", "EMPLOYEE NAME": "Total",
+                 "AMOUNT": int(table["AMOUNT"].sum()),
+                 "No. of Days Paid": "",
+                 "Remarks": int(table["Remarks"].sum()),
+                 "Reste of Amount": int(table["Reste of Amount"].sum()),
+                 "Signature": ""}
+    table = pd.concat([table, pd.DataFrame([total_row])], ignore_index=True)
+    return table.to_html(index=False)
 
 def make_excel():
     wb = Workbook()
@@ -400,7 +413,7 @@ def make_excel():
                 cell = ws.cell(row, col, value)
                 cell.border = border
                 if col in (3, 5, 6):
-                    cell.number_format = "0.00"
+                    cell.number_format = "0"
             row += 1
         ws.cell(row, 2, "Total").font = bold
         for col, name in [(3, "AMOUNT"), (5, "Remarks"), (6, "Reste of Amount")]:
@@ -440,12 +453,12 @@ def make_print_html():
     <div class="page">
     <h2>Entrecote Café de Paris - MSHEIREB</h2>
     <h3>Cash&Card Tips Received from 1-{days_month} {month} {int(year)}</h3>
-    <h3>Dining</h3>{print_table(dining).to_html(index=False)}
+    <h3>Dining</h3>{print_html_table(dining)}
     </div>
     <div class="page">
     <h2>Entrecote Café de Paris - MSHEIREB</h2>
     <h3>Cash&Card Tips Received from 1-{days_month} {month} {int(year)}</h3>
-    <h3>Kitchen</h3>{print_table(kitchen).to_html(index=False)}
+    <h3>Kitchen</h3>{print_html_table(kitchen)}
     </div>
     <script>window.print()</script></body></html>"""
 st.subheader("Download / Print")
