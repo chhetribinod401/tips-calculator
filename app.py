@@ -171,3 +171,42 @@ col1, col2, col3 = st.columns(3)
 col1.metric("Total tips", f"{total:.0f}")
 col2.metric("Dining", f"{dining_pool:.0f}")
 col3.metric("Kitchen", f"{kitchen_pool:.0f}")
+if total == 0:
+    st.warning("Total tips लेख्नुहोस् / Enter total tips")
+    st.subheader("Slider test")
+slider_value = st.slider("एउटा संख्या छान्नुहोस्", 0, 100, 50)
+st.write(f"तपाईंले छानेको: {slider_value}")
+show_names = st.checkbox("नामहरू देखाउनुहोस्")
+if show_names:
+    st.write(list(all_staff["Name"]))
+    side = st.radio("कुन side हेर्ने?", ["Dining", "Kitchen"])
+if side == "Dining":
+    st.dataframe(dining[["Name", "Amount"]])
+else:
+    st.dataframe(kitchen[["Name", "Amount"]])
+    tab1, tab2 = st.tabs(["Dining", "Kitchen"])
+with tab1:
+    st.dataframe(dining)
+with tab2:
+    st.dataframe(kitchen)
+    with st.expander("सबै staff हेर्नुहोस्"):
+    st.dataframe(all_staff)
+    st.subheader("Dining हिस्सा")
+st.progress(0.75)
+st.write("75%")
+if st.button("हिसाब सकियो"):
+    st.balloons()
+    st.success("धन्यवाद!")
+    if st.button("हिसाब सकियो"):
+    st.balloons()
+    st.success("धन्यवाद!")
+    st.divider()
+st.caption("Tips Auto हिसाब - Binod")
+st.subheader("Line chart")
+st.line_chart(all_staff, x="Name", y="Amount")
+st.subheader("कम पाउने ५ जना")
+low5 = all_staff.sort_values("Amount").head(5)
+st.dataframe(low5[["Name", "Days", "Amount"]])
+st.subheader("Full दिन काम गर्नेहरू")
+full_staff = all_staff[all_staff["Days"] == days_month]
+st.dataframe(full_staff[["Name", "Days", "Amount"]])
