@@ -48,6 +48,13 @@ if app_password and not st.session_state.get("login_ok"):
             st.error("Username वा password मिलेन / Wrong username or password")
     st.stop()
 
+if app_password:
+    if st.button("Logout / बाहिर निस्कनुहोस्"):
+        st.session_state["login_ok"] = False
+        st.rerun()
+else:
+    st.warning("Lock लागेको छैन / Password not set")
+
 month_name = st.text_input("महिना / Month", value="December 2025")
 hisab_date = st.date_input("मिति / Date")
 total_tips = st.number_input(T["total"], min_value=0.0, value=17160.0, step=10.0)
