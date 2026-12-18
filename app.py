@@ -376,6 +376,13 @@ st.subheader("धेरै पाउने ५ जना / Top 5")
 top5 = all_staff.sort_values("Amount", ascending=False).head(5)
 st.dataframe(top5[["Name", "Days", "Amount"]], hide_index=True)
 
+st.subheader("Full नगर्नेहरू / Partial staff")
+partial_all = all_staff[(all_staff["Days"] < days_month) | (all_staff["HalfDays"] > 0)]
+st.dataframe(partial_all[["Name", "Days", "HalfDays", "Absent", "Amount"]], hide_index=True)
+st.subheader("Full गर्नेहरू / Full staff")
+full_all = all_staff[(all_staff["Days"] >= days_month) & (all_staff["HalfDays"] == 0)]
+st.dataframe(full_all[["Name", "Days", "Amount"]], hide_index=True)
+
 st.subheader("Staff संख्या आफै")
 c1, c2, c3 = st.columns(3)
 c1.metric("Dining staff", len(dining))
