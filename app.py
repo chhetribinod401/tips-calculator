@@ -266,3 +266,6 @@ st.write(f"औसत पाउने / Average amount: {chart_data['Amount'].mea
 st.subheader("धेरै पाउने ५ जना / Top 5")
 top5 = chart_data.sort_values("Amount", ascending=False).head(5)
 st.dataframe(top5[["EMPLOYEE NAME", "Days", "Amount"]])
+st.subheader("Full नगर्नेहरू / Partial staff")
+partial_all = chart_data[chart_data["Days"] < month_days]
+st.dataframe(partial_all[["EMPLOYEE NAME", "Days", "Amount"]])
