@@ -275,4 +275,7 @@ st.download_button(
     data=csv_data,
     file_name="tips.csv",
     mime="text/csv",
+    st.subheader("Message बनाउनुहोस् / Make message")
+message = f"{month_name} tips हिसाब\nTotal tips: {total_tips:.2f}\nDining 75%: {dining_pool:.2f}\nKitchen 25%: {kitchen_pool:.2f}"
+st.text_area("Copy गरेर पठाउनुहोस् / Copy and send", message)
 )
