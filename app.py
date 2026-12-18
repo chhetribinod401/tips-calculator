@@ -1,8 +1,14 @@
 import streamlit as st
 import pandas as pd
+import calendar
+import math
 from io import BytesIO
+from openpyxl import Workbook
+from openpyxl.styles import Font, PatternFill, Border, Side
 
-st.title("Tips Auto हिसाब")
+st.set_page_config(page_title="Tips Auto हिसाब", layout="wide")
+st.title("Entrecote Café de Paris - MSHEIREB")
+st.subheader("Tips Auto हिसाब")
 
 password = st.secrets.get("APP_PASSWORD", "")
 username = st.secrets.get("APP_USERNAME", "")
@@ -20,273 +26,435 @@ if password and st.button("Logout"):
     st.session_state["login_ok"] = False
     st.rerun()
 
-month = st.text_input("महिना / Month", "December 2025")
-total = st.number_input("Total tips", value=17160.0)
-driver = st.number_input("Driver एक जनालाई", value=40.0)
-drivers = st.number_input("Driver कति जना?", value=2)
-days_month = st.number_input("महिनाको दिन", value=31)
+MONTHS = ["January", "February", "March", "April", "May", "June",
+          "July", "August", "September", "October", "November", "December"]
+DINING_NAMES = ["JESSICA MARIE LOPEZ", "CHAIMA DHIFAOUI", "BINOD BAHADUR CHHETRI",
+    "DANZEL GOVERE", "NICOLE RUGORIRWERA", "YEE MON PHYO", "ELIZABETH NALUNGA",
+    "ERICA", "Karthik", "JOYCE", "MOHAMED SAMEER", "Nani", "EPHANTUS", "AKSHAY",
+    "ALAA", "SAGAR", "SHADHON CHANDNO", "Anna", "Brenda", "LYDIA", "FASI", "RAM",
+    "ALI", "Akbar", "Sanjay", "Jag"]
+DINING_DAYS = [31, 31, 31, 31, 30, 31, 31, 31, 31, 31, 31, 31, 31,
+               31, 31, 31, 31, 31, 31, 31, 31, 30, 13, 15, 17, 16]
+DINING_REMARKS = [0, 300, 0, 100, 50, 0, 28, 60, 10, 0, 0, 10, 0,
+                  0, 30, 0, 0, 0, 30, 0, 0, 0, 0, 0, 0, 0]
+KITCHEN_NAMES = ["RAMESH BAHADUR CHHETRI", "JAI KISHAN CHINTAPALLI", "CHRISTIAN UBA",
+    "PASHUPATI BURAKOTI", "SAIMON CHHETRI", "NAYAN RAI", "SSERUGO JULIUS",
+    "GEORGE KESSE", "DOUGLAS DOE", "SHOHAG CHANDRA DAS", "JAMES BOTAH",
+    "ROBERT KIPMOL", "SEBEKA MAGAR", "JAMES BEREKOH", "SOLOMON BOATENG",
+    "ANTHONY NIGIGE"]
+KITCHEN_REMARKS = [50, 10, 0, 10, 10, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 
-reste = total - driver * drivers
-dining_pool = reste * 0.75
-kitchen_pool = reste * 0.25
-st.write(f"बाँकी: {reste:.2f}")
-st.write(f"Dining 75%: {dining_pool:.2f}")
-st.write(f"Kitchen 25%: {kitchen_pool:.2f}")
+def make_staff(names, days, remarks):
+    return pd.DataFrame({
+        "Name": names, "Days": days,
+        "Half": [name.lower() in ("sanjay", "jag") for name in names],
+        "Remarks": [float(x) for x in remarks],
+        "Signature": [""] * len(names)})
 
-dining_names = ["JESSICA", "CHAIMA", "BINOD", "DANZEL", "NICOLE",
-                "YEE MON", "ELIZABETH", "ERICA", "Karthik", "JOYCE",
-                "SAMEER", "Nani", "EPHANTUS", "AKSHAY", "ALAA",
-                "SAGAR", "SHADHON", "Anna", "Brenda", "LYDIA",
-                "FASI", "RAM", "ALI", "Akbar", "Sanjay", "Jag"]
-dining_days = [31, 31, 31, 31, 30, 31, 31, 31, 31, 31,
-               31, 31, 31, 31, 31, 31, 31, 31, 31, 31,
-               31, 30, 13, 15, 17, 16]
-kitchen_names = ["RAMESH", "JAI KISHAN", "CHRISTIAN", "PASHUPATI",
-                 "SAIMON", "NAYAN", "JULIUS", "GEORGE", "DOUGLAS",
-                 "SHOHAG", "JAMES B", "ROBERT", "SEBEKA", "JAMES",
-                 "SOLOMON", "ANTHONY"]
+def clean_staff(df):
+    df = df.copy()
+    df["Name"] = df["Name"].astype(str)
+    df["Days"] = pd.to_numeric(df["Days"], errors="coerce").fillna(0)
+    df["Half"] = df["Half"].astype(bool)
+    df["Remarks"] = pd.to_numeric(df["Remarks"], errors="coerce").fillna(0.0)
+    df["Signature"] = df["Signature"].fillna("").astype(str)
+    return df[["Name", "Days", "Half", "Remarks", "Signature"]].reset_index(drop=True)
 
+def clean_driver(df):
+    df = df.copy()
+    df["Name"] = df["Name"].astype(str)
+    df["Days"] = pd.to_numeric(df["Days"], errors="coerce").fillna(0)
+    df["Amount"] = pd.to_numeric(df["Amount"], errors="coerce").fillna(0.0)
+    df["Signature"] = df["Signature"].fillna("").astype(str)
+    return df[["Name", "Days", "Amount", "Signature"]].reset_index(drop=True)
 
-def hisab(title, pool, names, days):
+if "dining_data" not in st.session_state:
+    st.session_state["dining_data"] = make_staff(DINING_NAMES, DINING_DAYS, DINING_REMARKS)
+if "kitchen_data" not in st.session_state:
+    st.session_state["kitchen_data"] = make_staff(KITCHEN_NAMES, [31] * 16, KITCHEN_REMARKS)
+if "driver_data" not in st.session_state:
+    st.session_state["driver_data"] = pd.DataFrame({
+        "Name": ["Faruk", "Subair"], "Days": [30, 30],
+        "Amount": [40.0, 40.0], "Signature": ["", ""]})
+st.session_state.setdefault("month_name", "December")
+st.session_state.setdefault("year_value", 2025)
+st.session_state.setdefault("total_value", 17160.0)
+st.session_state.setdefault("card_value", 16792.0)
+st.session_state.setdefault("cash_value", 0.0)
+st.session_state.setdefault("other_value", 708.0)
+st.session_state.setdefault("deduction_value", 340.0)
+st.session_state.setdefault("saved_months", {})
+
+def parse_excel(file, sheet):
+    xl = pd.ExcelFile(file)
+    if {"Dining", "Kitchen", "Driver"}.issubset(xl.sheet_names):
+        dining = clean_staff(pd.read_excel(file, "Dining"))
+        kitchen = clean_staff(pd.read_excel(file, "Kitchen"))
+        driver = clean_driver(pd.read_excel(file, "Driver"))
+        total = month = year = None
+        if "Info" in xl.sheet_names:
+            info = pd.read_excel(file, "Info")
+            if len(info):
+                total = float(info.iloc[0]["Total"])
+                month = str(info.iloc[0]["Month"])
+                year = int(info.iloc[0]["Year"])
+        return dining, kitchen, driver, total, month, year
+    raw = pd.read_excel(file, sheet_name=sheet, header=None)
+    headers = [i for i, row in raw.iterrows()
+               if str(row.iloc[1]).strip().upper() == "EMPLOYEE NAME"]
+    tables, drivers = [], []
+    for pos, head in enumerate(headers):
+        end = headers[pos + 1] if pos + 1 < len(headers) else len(raw)
+        header = [str(x).strip().lower() for x in raw.iloc[head]]
+        rem_col = header.index("remarks") if "remarks" in header else 4
+        rows = []
+        for r in range(head + 1, end):
+            no = pd.to_numeric(raw.iloc[r, 0], errors="coerce")
+            name = str(raw.iloc[r, 1]).strip()
+            if pd.isna(no) or not name or name.lower() == "nan":
+                continue
+            days = pd.to_numeric(raw.iloc[r, 3], errors="coerce")
+            amount = pd.to_numeric(raw.iloc[r, 2], errors="coerce")
+            remarks = pd.to_numeric(raw.iloc[r, rem_col], errors="coerce")
+            if name.lower() in ("faruk", "subair"):
+                drivers.append([name.title(), 30 if pd.isna(days) else days,
+                                40.0 if pd.isna(amount) else float(amount), ""])
+            else:
+                rows.append([name, 31 if pd.isna(days) else days,
+                             name.lower() in ("sanjay", "jag"),
+                             0.0 if pd.isna(remarks) else float(remarks), ""])
+        if rows:
+            tables.append(clean_staff(pd.DataFrame(
+                rows, columns=["Name", "Days", "Half", "Remarks", "Signature"])))
+    total = None
+    for _, row in raw.iterrows():
+        for j, value in enumerate(row):
+            if str(value).strip().lower() == "total tips":
+                for x in row.iloc[j + 1:j + 4]:
+                    number = pd.to_numeric(x, errors="coerce")
+                    if not pd.isna(number):
+                        total = float(number)
+                        break
+    dining = tables[0] if tables else st.session_state["dining_data"]
+    kitchen = tables[1] if len(tables) > 1 else st.session_state["kitchen_data"]
+    driver = clean_driver(pd.DataFrame(
+        drivers, columns=["Name", "Days", "Amount", "Signature"])) if drivers else st.session_state["driver_data"]
+    return dining, kitchen, driver, total, None, None
+
+with st.expander("महिना save / history"):
+    saved = st.session_state["saved_months"]
+    col1, col2 = st.columns(2)
+    with col1:
+        if st.button("यो महिना save गर्नुहोस्"):
+            label = f"{st.session_state['month_name']} {st.session_state['year_value']}"
+            saved[label] = {
+                "dining": st.session_state["dining_data"].copy(),
+                "kitchen": st.session_state["kitchen_data"].copy(),
+                "driver": st.session_state["driver_data"].copy(),
+                "month": st.session_state["month_name"],
+                "year": st.session_state["year_value"],
+                "total": st.session_state["total_value"]}
+            st.success(f"{label} save भयो")
+    with col2:
+        if saved:
+            chosen = st.selectbox("Save गरेको महिना", list(saved.keys()))
+            if st.button("Save गरेको महिना खोल्नुहोस्"):
+                data = saved[chosen]
+                st.session_state["dining_data"] = data["dining"].copy()
+                st.session_state["kitchen_data"] = data["kitchen"].copy()
+                st.session_state["driver_data"] = data["driver"].copy()
+                st.session_state["month_name"] = data["month"]
+                st.session_state["year_value"] = data["year"]
+                st.session_state["total_value"] = data["total"]
+                st.session_state["prev_days"] = calendar.monthrange(
+                    data["year"], MONTHS.index(data["month"]) + 1)[1]
+                st.rerun()
+    st.caption("App बन्द भए history जान्छ। सधैँका लागि तल Excel download गरेर राख्नुहोस्, पछि upload गर्न मिल्छ।")
+
+with st.expander("Excel upload गरेर auto भर्ने"):
+    upload = st.file_uploader("Tips को Excel file छान्नुहोस्", type=["xlsx"])
+    if upload is not None:
+        sheet_names = pd.ExcelFile(upload).sheet_names
+        sheet = st.selectbox("Sheet छान्नुहोस्", sheet_names)
+        if st.button("Excel बाट app मा भर्नुहोस्"):
+            dining, kitchen, driver, total, month, year = parse_excel(upload, sheet)
+            st.session_state["dining_data"] = dining
+            st.session_state["kitchen_data"] = kitchen
+            st.session_state["driver_data"] = driver
+            if total is not None:
+                st.session_state["total_value"] = total
+            if month in MONTHS:
+                st.session_state["month_name"] = month
+            if year:
+                st.session_state["year_value"] = year
+            st.rerun()
+
+col1, col2, col3 = st.columns(3)
+with col1:
+    month = st.selectbox("महिना / Month", MONTHS, key="month_name")
+with col2:
+    year = st.number_input("वर्ष / Year", min_value=2020, max_value=2035, step=1, key="year_value")
+days_month = calendar.monthrange(int(year), MONTHS.index(month) + 1)[1]
+with col3:
+    st.metric("महिनाको दिन", days_month)
+if "prev_days" in st.session_state and st.session_state["prev_days"] != days_month:
+    old_days = st.session_state["prev_days"]
+    for key in ("dining_data", "kitchen_data"):
+        data = st.session_state[key].copy()
+        data.loc[data["Days"] == old_days, "Days"] = days_month
+        st.session_state[key] = data
+st.session_state["prev_days"] = days_month
+st.write(f"Cash&Card Tips Received from 1-{days_month} {month} {int(year)}")
+
+mode = st.radio("Total tips कसरी लेख्ने?",
+                ["Total आफै लेख्ने", "Breakdown बाट बनाउने"], horizontal=True)
+with st.expander("दैनिक Cash / Card entry"):
+    daily = pd.DataFrame({"Day": range(1, days_month + 1),
+                          "Cash": [0.0] * days_month,
+                          "Card": [0.0] * days_month,
+                          "Signature": [""] * days_month})
+    daily = st.data_editor(daily, num_rows="fixed", disabled=["Day"],
+                           key=f"daily_{month}_{int(year)}_{days_month}")
+    st.write(f"Daily Cash जम्मा: {daily['Cash'].sum():.2f}")
+    st.write(f"Daily Card जम्मा: {daily['Card'].sum():.2f}")
+    if st.button("Daily जम्मा Breakdown मा राख्नुहोस्"):
+        st.session_state["cash_value"] = float(daily["Cash"].sum())
+        st.session_state["card_value"] = float(daily["Card"].sum())
+        st.rerun()
+if mode == "Total आफै लेख्ने":
+    total = st.number_input("Total tips", min_value=0.0, key="total_value")
+else:
+    c1, c2, c3, c4 = st.columns(4)
+    with c1:
+        card = st.number_input("Card tips", min_value=0.0, key="card_value")
+    with c2:
+        cash = st.number_input("Cash tips", min_value=0.0, key="cash_value")
+    with c3:
+        other = st.number_input("अरू थप / Remarks", key="other_value")
+    with c4:
+        deduction = st.number_input("कटौती", min_value=0.0, key="deduction_value")
+    total = card + cash + other - deduction
+    st.session_state["total_value"] = total
+    st.success(f"Total tips: {total:.2f}")
+
+st.subheader("Driver")
+driver_edited = st.data_editor(st.session_state["driver_data"], num_rows="dynamic",
+                               key="driver_editor")
+driver_clean = clean_driver(driver_edited)
+if not driver_clean.equals(st.session_state["driver_data"]):
+    st.session_state["driver_data"] = driver_clean
+    st.rerun()
+driver_total = float(driver_clean["Amount"].sum())
+reste_pool = total - driver_total
+dining_pool = reste_pool * 0.75
+kitchen_pool = reste_pool * 0.25
+c1, c2, c3, c4, c5 = st.columns(5)
+c1.metric("Total tips", f"{total:.2f}")
+c2.metric("Driver जम्मा", f"{driver_total:.2f}")
+c3.metric("बाँकी", f"{reste_pool:.2f}")
+c4.metric("Dining 75%", f"{dining_pool:.2f}")
+c5.metric("Kitchen 25%", f"{kitchen_pool:.2f}")
+round_reste = st.checkbox("Reste पूरा number बनाउने", value=True)
+
+def hisab(title, pool, key):
     st.subheader(title)
-    key = title + "_data"
-    if key not in st.session_state:
-        st.session_state[key] = pd.DataFrame({
-            "Name": names, "Days": days,
-            "Half": [False] * 24 + [True, True] if title == "Dining" else [False] * len(names),
-            "Advance": [0.0] * len(names),
-            "Signature": [""] * len(names)})
     col1, col2 = st.columns(2)
     with col1:
         new = st.text_input("नयाँ नाम", key=title + "new")
         if st.button("नाम थप्नुहोस्", key=title + "add") and new:
-            row = pd.DataFrame([{"Name": new, "Days": days_month,
-                                 "Half": False, "Advance": 0.0,
-                                 "Signature": ""}])
+            row = pd.DataFrame([{"Name": new, "Days": days_month, "Half": False,
+                                 "Remarks": 0.0, "Signature": ""}])
             st.session_state[key] = pd.concat(
                 [st.session_state[key], row], ignore_index=True)
             st.rerun()
     with col2:
-        delete = st.selectbox("हटाउने नाम",
-                                  list(st.session_state[key]["Name"]),
-                              key=title + "del")
-        if st.button("नाम हटाउनुहोस्", key=title + "delete"):
+        names = list(st.session_state[key]["Name"])
+        delete = st.selectbox("हटाउने नाम", names, key=title + "del") if names else None
+        if st.button("नाम हटाउनुहोस्", key=title + "delete") and delete:
             data = st.session_state[key]
-            st.session_state[key] = data[data["Name"] != delete]
+            st.session_state[key] = data[data["Name"] != delete].reset_index(drop=True)
             st.rerun()
     df = st.session_state[key].copy()
-    per_person = pool / days_month / len(df)
+    per_day = pool / days_month if days_month else 0
+    per_person = per_day / len(df) if len(df) else 0
+    partial = df["Days"] < days_month
+    full = ~partial
     df["Amount"] = df["Days"] * per_person
     df.loc[df["Half"], "Amount"] /= 2
-    partial = df[df["Days"] < days_month]
-    full = df[df["Days"] >= days_month]
-    full_amount = (pool - partial["Amount"].sum()) / len(full)
-    df.loc[df["Days"] >= days_month, "Amount"] = full_amount
-    df["Reste"] = df["Amount"] - df["Advance"]
-    edited = st.data_editor(df, num_rows="dynamic",
-                            disabled=["Amount", "Reste"],
-                            key=title + str(days_month) + str(pool))
-    keep = edited[["Name", "Days", "Half", "Advance", "Signature"]]
+    partial_total = df.loc[partial, "Amount"].sum()
+    full_amount = (pool - partial_total) / full.sum() if full.sum() else 0
+    df.loc[full, "Amount"] = full_amount
+    exact_reste = df["Amount"] - df["Remarks"]
+    df["Reste"] = exact_reste.apply(math.floor) if round_reste else exact_reste
+    df["Adjustment"] = exact_reste - df["Reste"]
+    df.insert(0, "NO.", range(1, len(df) + 1))
+    edited = st.data_editor(
+        df, num_rows="dynamic", disabled=["NO.", "Amount", "Reste", "Adjustment"],
+        key=title + str(days_month) + str(round(pool, 2)) + str(len(df)) + str(round_reste))
+    keep = clean_staff(edited)
     if not keep.equals(st.session_state[key]):
         st.session_state[key] = keep
         st.rerun()
-    st.write(f"Full नगरेको: {len(partial)} जना")
-    st.success(f"Full गर्ने {len(full)} जनाले पाउने: {full_amount:.2f}")
+    if df["Name"].duplicated().any():
+        st.warning("एउटै नाम दुईचोटि छ, जाँच गर्नुहोस्")
+    if (df["Days"] > days_month).any():
+        st.warning("कसैको दिन महिनाको दिनभन्दा धेरै छ")
+    if (df["Remarks"] > df["Amount"]).any():
+        st.warning("कसैको Remarks Amount भन्दा धेरै छ")
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric(f"{title} staff", len(df))
+    c2.metric("Amount per day", f"{per_day:.2f}")
+    c3.metric("Per person per day", f"{per_person:.2f}")
+    c4.metric("Full गर्नेले पाउने", f"{full_amount:.2f}")
+    st.write(f"Full नगरेको: {partial.sum()} जना, जम्मा {partial_total:.2f}")
+    st.write(f"Full गर्ने: {full.sum()} जना")
+    st.write(f"Remarks जम्मा: {df['Remarks'].sum():.2f} | "
+             f"Reste जम्मा: {df['Reste'].sum():.2f} | "
+             f"Adjustment: {df['Adjustment'].sum():.2f}")
     return df
 
-
-dining = hisab("Dining", dining_pool, dining_names, dining_days)
-kitchen = hisab("Kitchen", kitchen_pool, kitchen_names,
-                [31] * len(kitchen_names))
+dining = hisab("Dining", dining_pool, "dining_data")
+kitchen = hisab("Kitchen", kitchen_pool, "kitchen_data")
 all_staff = pd.concat([dining, kitchen], ignore_index=True)
-
-paid = dining["Amount"].sum() + kitchen["Amount"].sum() + driver * drivers
+paid = dining["Amount"].sum() + kitchen["Amount"].sum() + driver_total
 if abs(total - paid) < 0.01:
     st.success("हिसाब मिल्यो / Total matched")
 else:
-    st.error(f"फरक: {total - paid:.2f}")
-
-st.subheader("कसले कति पाउँछ")
-st.bar_chart(all_staff, x="Name", y="Amount")
-top = all_staff.loc[all_staff["Amount"].idxmax()]
-low = all_staff.loc[all_staff["Amount"].idxmin()]
-st.write(f"सबैभन्दा धेरै: {top['Name']} - {top['Amount']:.2f}")
-st.write(f"सबैभन्दा कम: {low['Name']} - {low['Amount']:.2f}")
-st.write(f"औसत: {all_staff['Amount'].mean():.2f}")
+    st.error(f"हिसाब फरक: {total - paid:.2f}")
+st.subheader("Staff संख्या आफै")
+c1, c2, c3 = st.columns(3)
+c1.metric("Dining staff", len(dining))
+c2.metric("Kitchen staff", len(kitchen))
+c3.metric("जम्मा staff", len(all_staff))
 
 st.subheader("नाम खोज्नुहोस्")
 search = st.text_input("नाम लेख्नुहोस्")
 if search:
-    found = all_staff[all_staff["Name"].str.contains(
-        search, case=False, na=False)]
-    st.dataframe(found)
+    found = all_staff[all_staff["Name"].str.contains(search, case=False, na=False)]
+    st.dataframe(found[["NO.", "Name", "Days", "Amount", "Remarks", "Reste"]])
+st.subheader("कसले कति पाउँछ")
+st.bar_chart(all_staff, x="Name", y="Amount")
 
-excel = BytesIO()
-with pd.ExcelWriter(excel, engine="openpyxl") as writer:
-    dining.to_excel(writer, sheet_name="Dining", index=False)
-    kitchen.to_excel(writer, sheet_name="Kitchen", index=False)
-st.download_button("Excel download", excel.getvalue(),
-                   "tips-" + month.replace(" ", "-") + ".xlsx")
+def print_table(df):
+    table = df[["NO.", "Name", "Amount", "Days", "Remarks", "Reste", "Signature"]].copy()
+    table.columns = ["NO.", "EMPLOYEE NAME", "AMOUNT", "No. of Days Paid",
+                     "Remarks", "Reste of Amount", "Signature"]
+    return table
+
+def make_excel():
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Print"
+    widths = [8, 36, 15, 18, 14, 18, 18]
+    for i, width in enumerate(widths, 1):
+        ws.column_dimensions[chr(64 + i)].width = width
+    bold = Font(bold=True)
+    fill = PatternFill("solid", fgColor="D9EAD3")
+    border = Border(left=Side(style="thin"), right=Side(style="thin"),
+                    top=Side(style="thin"), bottom=Side(style="thin"))
+    ws.merge_cells("A1:G1")
+    ws["A1"] = "Entrecote Café de Paris - MSHEIREB"
+    ws["A1"].font = Font(bold=True, size=14)
+    ws.merge_cells("A2:G2")
+    ws["A2"] = f"Cash&Card Tips Received from 1-{days_month} {month} {int(year)}"
+    ws["A2"].font = bold
+    row = 4
+    for title, df in [("Dining", dining), ("Kitchen", kitchen)]:
+        ws.cell(row, 1, title).font = Font(bold=True, size=12)
+        row += 1
+        table = print_table(df)
+        for col, head in enumerate(table.columns, 1):
+            cell = ws.cell(row, col, head)
+            cell.font, cell.fill, cell.border = bold, fill, border
+        row += 1
+        for _, item in table.iterrows():
+            for col, value in enumerate(item, 1):
+                cell = ws.cell(row, col, value)
+                cell.border = border
+                if col in (3, 5, 6):
+                    cell.number_format = "0.00"
+            row += 1
+        ws.cell(row, 2, "Total").font = bold
+        for col, name in [(3, "AMOUNT"), (5, "Remarks"), (6, "Reste of Amount")]:
+            cell = ws.cell(row, col, float(table[name].sum()))
+            cell.font, cell.border, cell.number_format = bold, border, "0.00"
+        row += 2
+    ws.cell(row, 1, "Driver").font = Font(bold=True, size=12)
+    row += 1
+    for col, head in enumerate(["NO.", "EMPLOYEE NAME", "AMOUNT", "No. of Days Paid",
+                                "Remarks", "Reste of Amount", "Signature"], 1):
+        cell = ws.cell(row, col, head)
+        cell.font, cell.fill, cell.border = bold, fill, border
+    row += 1
+    for i, item in driver_clean.iterrows():
+        values = [i + 1, item["Name"], item["Amount"], item["Days"], "",
+                  item["Amount"], item["Signature"]]
+        for col, value in enumerate(values, 1):
+            ws.cell(row, col, value).border = border
+        row += 1
+    row += 1
+    for label, value in [("Total tips", total), ("Driver जम्मा", driver_total),
+                         ("बाँकी", reste_pool), ("Dining 75%", dining_pool),
+                         ("Kitchen 25%", kitchen_pool),
+                         ("Remarks जम्मा", all_staff["Remarks"].sum()),
+                                          ("Adjustment", all_staff["Adjustment"].sum())]:
+        ws.cell(row, 2, label).font = bold
+        cell = ws.cell(row, 3, float(value))
+        cell.number_format = "0.00"
+        row += 1
+    ws.print_area = f"A1:G{row - 1}"
+    ws.sheet_properties.pageSetUpPr.fitToPage = True
+    ws.page_setup.fitToWidth = 1
+    ws.page_setup.orientation = "portrait"
+    for title, data in [("Dining", st.session_state["dining_data"]),
+                        ("Kitchen", st.session_state["kitchen_data"]),
+                        ("Driver", driver_clean)]:
+        sheet = wb.create_sheet(title)
+        sheet.append(list(data.columns))
+        for _, item in data.iterrows():
+            sheet.append(list(item))
+    info = wb.create_sheet("Info")
+    info.append(["Month", "Year", "Total", "Days"])
+    info.append([month, int(year), float(total), days_month])
+    output = BytesIO()
+    wb.save(output)
+    return output.getvalue()
+
+def make_print_html():
+    driver_table = pd.DataFrame({
+        "NO.": range(1, len(driver_clean) + 1),
+        "EMPLOYEE NAME": driver_clean["Name"], "AMOUNT": driver_clean["Amount"],
+        "No. of Days Paid": driver_clean["Days"], "Remarks": "",
+        "Reste of Amount": driver_clean["Amount"],
+        "Signature": driver_clean["Signature"]})
+    return f"""<html><head><meta charset="utf-8"><style>
+    body{{font-family:sans-serif}} table{{border-collapse:collapse;width:100%;margin-bottom:24px}}
+    th,td{{border:1px solid #999;padding:6px;text-align:left}} th{{background:#D9EAD3}}
+    td:last-child{{min-width:110px;height:28px}}</style></head><body>
+    <h2>Entrecote Café de Paris - MSHEIREB</h2>
+    <h3>Cash&Card Tips Received from 1-{days_month} {month} {int(year)}</h3>
+    <p>Total tips: {total:.2f} | Driver: {driver_total:.2f} | बाँकी: {reste_pool:.2f}<br>
+    Dining 75%: {dining_pool:.2f} | Kitchen 25%: {kitchen_pool:.2f}</p>
+    <h3>Dining</h3>{print_table(dining).to_html(index=False)}
+    <h3>Kitchen</h3>{print_table(kitchen).to_html(index=False)}
+    <h3>Driver</h3>{driver_table.to_html(index=False)}
+    <p>Remarks जम्मा: {all_staff['Remarks'].sum():.2f} |
+    Reste जम्मा: {all_staff['Reste'].sum() + driver_total:.2f} |
+    Adjustment: {all_staff['Adjustment'].sum():.2f}</p>
+    <script>window.print()</script></body></html>"""
+
+st.subheader("Download / Print")
+st.download_button("Excel download", make_excel(),
+                   f"tips-{month}-{int(year)}.xlsx",
+                   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+st.download_button("Print file download", make_print_html(),
+                   f"tips-print-{month}-{int(year)}.html", "text/html")
 st.download_button("CSV download", all_staff.to_csv(index=False),
                    "tips.csv", "text/csv")
-message = f"{month} tips\nTotal: {total:.2f}\nDining: {dining_pool:.2f}\nKitchen: {kitchen_pool:.2f}"
-st.text_area("Message copy गर्नुहोस्", message) 
-st.subheader("मिति / Date")
-st.write(st.date_input("मिति छान्नुहोस्"))
-
-st.subheader("प्रतिशत / Percent")
-if reste > 0:
-    st.write(f"Dining: {dining_pool / reste * 100:.0f}%")
-    st.write(f"Kitchen: {kitchen_pool / reste * 100:.0f}%")
-
-st.subheader("धेरै पाउने ५ जना / Top 5")
-top5 = all_staff.sort_values("Amount", ascending=False).head(5)
-st.dataframe(top5[["Name", "Days", "Amount"]])
-
-st.subheader("Full नगर्नेहरू / Partial staff")
-partial_all = all_staff[all_staff["Days"] < days_month]
-st.dataframe(partial_all[["Name", "Days", "Amount"]])
-
-st.subheader("Print / छाप्नुहोस्")
-print_text = f"{month}\nTotal tips: {total:.2f}\n\n" + all_staff[["Name", "Days", "Amount", "Signature"]].to_string(index=False)
-st.download_button("Print file download", print_text, "tips-print.txt")
-st.subheader("जम्मा staff / Total staff")
-st.write(f"Dining: {len(dining)} जना")
-st.write(f"Kitchen: {len(kitchen)} जना")
-st.write(f"जम्मा: {len(all_staff)} जना")
-st.subheader("Advance जम्मा / Total advance")
-st.write(f"{all_staff['Advance'].sum():.2f}")
-st.write(f"बाँकी पाउने: {all_staff['Reste'].sum():.2f}")
-st.subheader("Half staff")
-half_staff = all_staff[all_staff["Half"]]
-st.dataframe(half_staff[["Name", "Days", "Amount"]])
-st.subheader("भाषा / Language")
-language = st.selectbox("भाषा छान्नुहोस्", ["नेपाली", "English"])
-if language == "नेपाली":
-    st.write("नमस्ते, हिसाब तयार छ")
-else:
-    st.write("Hello, calculation is ready")
-    st.subheader("Summary")
-st.subheader("Summary")
-col1, col2, col3 = st.columns(3)
-col1.metric("Total tips", f"{total:.0f}")
-col2.metric("Dining", f"{dining_pool:.0f}")
-col3.metric("Kitchen", f"{kitchen_pool:.0f}")
-
-if total == 0:
-    st.warning("Total tips लेख्नुहोस् / Enter total tips")
-
-st.subheader("Slider test")
-slider_value = st.slider("एउटा संख्या छान्नुहोस्", 0, 100, 50)
-st.write(f"तपाईंले छानेको: {slider_value}")
-
-show_names = st.checkbox("नामहरू देखाउनुहोस्")
-if show_names:
-    st.write(list(all_staff["Name"]))
-
-side = st.radio("कुन side हेर्ने?", ["Dining", "Kitchen"])
-if side == "Dining":
-    st.dataframe(dining[["Name", "Amount"]])
-else:
-    st.dataframe(kitchen[["Name", "Amount"]])
-
-tab1, tab2 = st.tabs(["Dining", "Kitchen"])
-with tab1:
-    st.dataframe(dining)
-with tab2:
-    st.dataframe(kitchen)
-
-with st.expander("सबै staff हेर्नुहोस्"):
-    st.dataframe(all_staff)
-
-st.subheader("Dining हिस्सा")
-st.progress(0.75)
-st.write("75%")
-
-if st.button("हिसाब सकियो"):
-    st.balloons()
-    st.success("धन्यवाद!")
-
-st.divider()
-st.caption("Tips Auto हिसाब - Binod")
-
-st.subheader("Line chart")
-st.line_chart(all_staff, x="Name", y="Amount")
-
-st.subheader("कम पाउने ५ जना")
-low5 = all_staff.sort_values("Amount").head(5)
-st.dataframe(low5[["Name", "Days", "Amount"]])
-
-st.subheader("Full दिन काम गर्नेहरू")
-full_staff = all_staff[all_staff["Days"] == days_month]
-st.dataframe(full_staff[["Name", "Days", "Amount"]])
-st.write(f"Full दिन काम गर्ने: {len(full_staff)} जना")
-st.write(f"Full नगर्ने: {len(all_staff) - len(full_staff)} जना")
-st.subheader("Driver जम्मा")
-st.write(f"Driver जम्मा: {driver * drivers:.2f}")
-st.subheader("आजको मिति")
-import datetime
-st.write(datetime.date.today())
-st.subheader("Dining / Kitchen जम्मा")
-st.write(f"Dining: {dining['Amount'].sum():.2f}")
-st.write(f"Kitchen: {kitchen['Amount'].sum():.2f}")
-st.subheader("रङीन box")
-st.info("हिसाब तयार छ")
-st.success("सबै मिल्यो")
-st.subheader("ठूलो अक्षर")
-st.markdown("# Tips हिसाब सकियो")
-st.subheader("नामहरूको list")
-for naam in all_staff["Name"]:
-    st.write(naam)
-    st.subheader("500 भन्दा धेरै पाउने")
-dherai = all_staff[all_staff["Amount"] > 500]
-st.dataframe(dherai[["Name", "Amount"]])
-st.subheader("300 भन्दा कम पाउने")
-kam = all_staff[all_staff["Amount"] < 300]
-st.dataframe(kam[["Name", "Amount"]])
-st.subheader("नाम अनुसार")
-st.dataframe(all_staff.sort_values("Name")[["Name", "Amount"]])
-st.subheader("Area chart")
-st.area_chart(all_staff, x="Name", y="Amount")
-st.subheader("Scatter chart")
-st.scatter_chart(all_staff, x="Days", y="Amount")
-st.subheader("Emoji")
-st.write("🎉 धन्यवाद Binod")
-st.subheader("Number box")
-number = st.number_input("एउटा number लेख्नुहोस्", value=10)
-st.write(number * 2)
-st.subheader("नाम box")
-my_name = st.text_input("तपाईंको नाम लेख्नुहोस्")
-st.write(f"नमस्ते {my_name}")
-st.subheader("Button")
-if st.button("नमस्ते भन्नुहोस्"):
-    st.write("नमस्ते Binod")
-    st.subheader("छान्ने box")
-choice = st.selectbox("एउटा छान्नुहोस्", ["Dining", "Kitchen", "Driver"])
-st.write(choice)
-st.subheader("समय")
-st.time_input("समय छान्नुहोस्")
-st.subheader("रङ छान्ने")
-color = st.color_picker("रङ छान्नुहोस्")
-st.write(color)
-st.subheader("Toggle")
-on = st.toggle("देखाउनुहोस्")
-if on:
-    st.write("देखियो")
-st.subheader("Link")
-st.link_button("GitHub खोल्नुहोस्", "https://github.com")
-st.subheader("Snow")
-if st.button("Snow देखाउनुहोस्"):
-    st.snow()
-st.subheader("Toast")
-if st.button("Toast देखाउनुहोस्"):
-    st.toast("हिसाब तयार छ")
-    st.subheader("Code देखाउने")
-st.code('print("नमस्ते")')
-st.subheader("Error box")
-st.error("यो error हो")
-st.subheader("Staff संख्या आफै")
-st.metric("Dining staff", len(dining))
-st.metric("Kitchen staff", len(kitchen))
-st.metric("जम्मा staff", len(all_staff))
-
+message = (f"{month} {int(year)} tips हिसाब\nTotal tips: {total:.2f}\n"
+           f"Driver: {driver_total:.2f}\nDining 75%: {dining_pool:.2f}\n"
+           f"Kitchen 25%: {kitchen_pool:.2f}\nDining staff: {len(dining)} जना\n"
+           f"Kitchen staff: {len(kitchen)} जना")
+st.text_area("Message copy गर्नुहोस्", message)
+st.caption("Tips Auto हिसाब - Binod")        ("Reste जम्मा", all_staff["Reste"].sum() + driver_total),
+                         
