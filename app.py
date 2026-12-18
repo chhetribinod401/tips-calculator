@@ -8,9 +8,39 @@ from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Border, Side
 from openpyxl.worksheet.pagebreak import Break
 
-st.set_page_config(page_title="Tips Auto हिसाब", layout="wide")
-st.title("Entrecote Café de Paris - MSHEIREB")
-st.subheader("Tips Auto हिसाब")
+st.set_page_config(page_title="Tips Auto हिसाब", page_icon="💰", layout="wide")
+st.markdown("""
+<style>
+.stApp {background: linear-gradient(180deg,#f7f3ea 0%,#fffdf8 45%,#f3efe4 100%); color:#17352b;}
+.block-container {max-width:1120px; padding-top:1.2rem; padding-bottom:3rem;}
+.hero {background:linear-gradient(135deg,#123c2e,#1d6a4a 58%,#c9a24b); color:white; border-radius:24px; padding:26px 24px; box-shadow:0 14px 34px rgba(18,60,46,.25); margin-bottom:16px;}
+.hero .small {letter-spacing:.18em; font-size:12px; opacity:.85; font-weight:700;}
+.hero h1 {margin:6px 0 4px; font-size:34px; line-height:1.15; color:white;}
+.hero p {margin:0; font-size:16px; opacity:.95;}
+.steps {display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:12px 0 20px;}
+.step {background:white; border:1px solid #e4dcc8; border-radius:16px; padding:12px; text-align:center; box-shadow:0 5px 16px rgba(60,50,20,.07); font-weight:700;}
+.step span {display:block; color:#9a7b24; font-size:12px; letter-spacing:.12em;}
+h2,h3 {color:#123c2e !important;}
+[data-testid="stMetric"] {background:white; border:1px solid #e4dcc8; border-top:4px solid #c9a24b; border-radius:16px; padding:14px; box-shadow:0 6px 18px rgba(60,50,20,.08);}
+[data-testid="stMetricValue"] {color:#123c2e; font-weight:800;}
+[data-testid="stExpander"] {background:rgba(255,255,255,.82); border:1px solid #e4dcc8; border-radius:18px; box-shadow:0 6px 18px rgba(60,50,20,.06); margin-bottom:14px;}
+[data-testid="stDataFrame"], [data-testid="stDataEditor"] {border:1px solid #ddd2b8; border-radius:16px; overflow:hidden; box-shadow:0 6px 18px rgba(60,50,20,.07);}
+.stButton > button, .stDownloadButton > button, [data-testid="stFormSubmitButton"] > button {background:linear-gradient(135deg,#14532d,#1d6a4a); color:white; border:0; border-radius:999px; padding:.65rem 1.15rem; font-weight:800; box-shadow:0 7px 16px rgba(20,83,45,.22);}
+.stButton > button:hover, .stDownloadButton > button:hover, [data-testid="stFormSubmitButton"] > button:hover {background:linear-gradient(135deg,#c9a24b,#a9822f); color:white;}
+input, textarea, [data-baseweb="select"] > div {border-radius:12px !important;}
+@media (max-width:700px){.hero{padding:20px 16px;border-radius:20px}.hero h1{font-size:27px}.steps{grid-template-columns:1fr}.block-container{padding-left:.8rem;padding-right:.8rem}}
+</style>
+<div class="hero">
+  <div class="small">ENTRECOTE CAFÉ DE PARIS · MSHEIREB</div>
+  <h1>Tips Auto हिसाब</h1>
+  <p>हरेक दिनको tips add गर्नुहोस्, Dining 75% र Kitchen 25% हिसाब आफै बन्छ।</p>
+</div>
+<div class="steps">
+  <div class="step"><span>STEP 1</span>Daily tips add</div>
+  <div class="step"><span>STEP 2</span>Staff हिसाब check</div>
+  <div class="step"><span>STEP 3</span>Print / Excel download</div>
+</div>
+""", unsafe_allow_html=True)
 
 password = st.secrets.get("APP_PASSWORD", "")
 username = st.secrets.get("APP_USERNAME", "")
@@ -164,7 +194,7 @@ def parse_excel(file, sheet):
         drivers, columns=["Name", "Days", "Amount", "Signature"])) if drivers else st.session_state["driver_data"]
     return dining, kitchen, driver, total, None, None
 
-with st.expander("महिना save / history"):
+with st.expander("💾 महिना save / history"):
     saved = st.session_state["saved_months"]
     col1, col2 = st.columns(2)
     with col1:
@@ -197,7 +227,7 @@ with st.expander("महिना save / history"):
                 st.rerun()
     st.caption("App बन्द भए history जान्छ। सधैँका लागि तल Excel download गरेर राख्नुहोस्, पछि upload गर्न मिल्छ।")
 
-with st.expander("Excel upload गरेर auto भर्ने"):
+with st.expander("📂 Excel upload गरेर auto भर्ने"):
     upload = st.file_uploader("Tips को Excel file छान्नुहोस्", type=["xlsx"])
     if upload is not None:
         sheet_names = pd.ExcelFile(upload).sheet_names
@@ -237,7 +267,7 @@ if st.session_state.pop("set_daily_mode", False):
 mode = st.radio("Total tips कसरी लेख्ने?",
                 ["Total आफै लेख्ने", "हरेक दिनको tips बाट auto", "Breakdown बाट बनाउने"],
                 horizontal=True, key="total_mode")
-with st.expander("हरेक दिनको tips add गर्ने / Daily tips", expanded=True):
+with st.expander("💰 हरेक दिनको tips add गर्ने / Daily tips", expanded=True):
     daily = st.session_state["daily_data"].copy()
     if len(daily) < days_month:
         extra = pd.DataFrame({"Day": range(len(daily) + 1, days_month + 1),
@@ -305,7 +335,7 @@ else:
     st.session_state["total_value"] = total
     st.success(f"Total tips: {total:.2f}")
 
-st.subheader("Driver")
+st.subheader("🚗 Driver")
 driver_edited = st.data_editor(st.session_state["driver_data"], num_rows="dynamic",
                                key="driver_editor")
 driver_clean = clean_driver(driver_edited)
@@ -325,7 +355,7 @@ c5.metric("Kitchen 25%", f"{kitchen_pool:.2f}")
 round_reste = st.checkbox("Reste पूरा number बनाउने", value=True)
 
 def hisab(title, pool, key):
-    st.subheader(title)
+    st.subheader(("🍽️ " if title == "Dining" else "👨‍🍳 ") + title)
     col1, col2 = st.columns(2)
     with col1:
         new = st.text_input("नयाँ नाम", key=title + "new")
@@ -404,7 +434,7 @@ if abs(total - paid) < 0.01:
     st.success("हिसाब मिल्यो / Total matched")
 else:
     st.error(f"हिसाब फरक: {total - paid:.2f}")
-st.subheader("Amount / Reste Total")
+st.subheader("📊 Amount / Reste Total")
 left, right = st.columns(2)
 left.metric("Dining Amount Total", f"{dining['Amount'].sum():.0f}")
 left.metric("Dining Reste Total", f"{dining['Reste'].sum():.0f}")
@@ -483,12 +513,12 @@ c1.metric("Dining staff", len(dining))
 c2.metric("Kitchen staff", len(kitchen))
 c3.metric("जम्मा staff", len(all_staff))
 
-st.subheader("नाम खोज्नुहोस्")
+st.subheader("🔎 नाम खोज्नुहोस्")
 search = st.text_input("नाम लेख्नुहोस्")
 if search:
     found = all_staff[all_staff["Name"].str.contains(search, case=False, na=False)]
     st.dataframe(found[["NO.", "Name", "Days", "Amount", "Remarks", "Reste"]])
-st.subheader("कसले कति पाउँछ")
+st.subheader("📈 कसले कति पाउँछ")
 st.bar_chart(all_staff, x="Name", y="Amount")
 
 def print_table(df):
@@ -592,7 +622,7 @@ def make_print_html():
     <h3>Kitchen</h3>{print_html_table(kitchen)}
     </div>
     <script>window.print()</script></body></html>"""
-st.subheader("Download / Print")
+st.subheader("🖨️ Download / Print")
 st.download_button("Excel download", make_excel(),
                    f"tips-{month}-{int(year)}.xlsx",
                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
