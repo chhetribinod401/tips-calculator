@@ -157,3 +157,6 @@ st.write(f"जम्मा: {len(all_staff)} जना")
 st.subheader("Advance जम्मा / Total advance")
 st.write(f"{all_staff['Advance'].sum():.2f}")
 st.write(f"बाँकी पाउने: {all_staff['Reste'].sum():.2f}")
+st.subheader("Half staff")
+half_staff = all_staff[all_staff["Half"]]
+st.dataframe(half_staff[["Name", "Days", "Amount"]])
