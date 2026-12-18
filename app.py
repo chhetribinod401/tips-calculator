@@ -273,7 +273,7 @@ st.subheader("Toggle")
 on = st.toggle("देखाउनुहोस्")
 if on:
     st.write("देखियो")
-   st.subheader("Link")
+st.subheader("Link")
 st.link_button("GitHub खोल्नुहोस्", "https://github.com")
 st.subheader("Snow")
 if st.button("Snow देखाउनुहोस्"):
