@@ -1,6 +1,6 @@
-
 import streamlit as st
 import pandas as pd
+from io import BytesIO
 
 lang = st.selectbox("भाषा / Language", ["नेपाली", "English"])
 if lang == "नेपाली":
@@ -15,6 +15,7 @@ if lang == "नेपाली":
         "partial": "Full नगरेको", "jana": "जना", "jamma": "जम्मा",
         "full_no": "Full दिन काम गर्ने",
         "full_amt": "Full दिन काम गर्नेले पाउने",
+        "download": "Excel download गर्नुहोस्",
     }
 else:
     T = {
@@ -28,6 +29,7 @@ else:
         "partial": "Not full month", "jana": "staff", "jamma": "total",
         "full_no": "Full-day staff",
         "full_amt": "Each full-day staff gets",
+        "download": "Download Excel",
     }
 st.title(T["title"])
 
@@ -135,8 +137,23 @@ def hisab(title, pool, names, days, half):
     st.write(f"{T['partial']}: {len(partial)} {T['jana']}, {T['jamma']} {partial_total:.2f}")
     st.write(f"{T['full_no']}: {full_count} {T['jana']}")
     st.success(f"{T['full_amt']}: {full_amount:.2f}")
+    return df
 
 
-hisab("Dining (75%)", dining_pool, dining_staff, dining_days, dining_half)
-hisab("Kitchen (25%)", kitchen_pool,
-      kitchen_staff, [31] * len(kitchen_staff), [False] * len(kitchen_staff))
+dining_df = hisab("Dining (75%)", dining_pool,
+                  dining_staff, dining_days, dining_half)
+kitchen_df = hisab("Kitchen (25%)", kitchen_pool,
+                   kitchen_staff, [31] * len(kitchen_staff),
+                   [False] * len(kitchen_staff))
+
+excel_file = BytesIO()
+with pd.ExcelWriter(excel_file, engine="openpyxl") as writer:
+    dining_df.to_excel(writer, sheet_name="Dining", index=False)
+    kitchen_df.to_excel(writer, sheet_name="Kitchen", index=False)
+
+st.download_button(
+    T["download"],
+    data=excel_file.getvalue(),
+    file_name="tips-hisab.xlsx",
+    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+)
