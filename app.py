@@ -160,3 +160,14 @@ st.write(f"बाँकी पाउने: {all_staff['Reste'].sum():.2f}")
 st.subheader("Half staff")
 half_staff = all_staff[all_staff["Half"]]
 st.dataframe(half_staff[["Name", "Days", "Amount"]])
+st.subheader("भाषा / Language")
+language = st.selectbox("भाषा छान्नुहोस्", ["नेपाली", "English"])
+if language == "नेपाली":
+    st.write("नमस्ते, हिसाब तयार छ")
+else:
+    st.write("Hello, calculation is ready")
+    st.subheader("Summary")
+col1, col2, col3 = st.columns(3)
+col1.metric("Total tips", f"{total:.0f}")
+col2.metric("Dining", f"{dining_pool:.0f}")
+col3.metric("Kitchen", f"{kitchen_pool:.0f}")
