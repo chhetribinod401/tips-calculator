@@ -137,3 +137,6 @@ st.subheader("प्रतिशत / Percent")
 if reste > 0:
     st.write(f"Dining: {dining_pool / reste * 100:.0f}%")
     st.write(f"Kitchen: {kitchen_pool / reste * 100:.0f}%")
+st.subheader("धेरै पाउने ५ जना / Top 5")
+top5 = all_staff.sort_values("Amount", ascending=False).head(5)
+st.dataframe(top5[["Name", "Days", "Amount"]])
