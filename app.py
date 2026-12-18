@@ -1,6 +1,7 @@
 import streamlit as st
 import pandas as pd
 import calendar
+import datetime
 import math
 from io import BytesIO
 from openpyxl import Workbook
@@ -94,6 +95,10 @@ st.session_state.setdefault("cash_value", 0.0)
 st.session_state.setdefault("other_value", 708.0)
 st.session_state.setdefault("deduction_value", 340.0)
 st.session_state.setdefault("saved_months", {})
+if "daily_data" not in st.session_state:
+    st.session_state["daily_data"] = pd.DataFrame({
+        "Day": range(1, 32), "Cash": [0.0] * 31,
+        "Card": [0.0] * 31, "Signature": [""] * 31})
 
 def parse_excel(file, sheet):
     xl = pd.ExcelFile(file)
@@ -101,6 +106,12 @@ def parse_excel(file, sheet):
         dining = clean_staff(pd.read_excel(file, "Dining"))
         kitchen = clean_staff(pd.read_excel(file, "Kitchen"))
         driver = clean_driver(pd.read_excel(file, "Driver"))
+        if "Daily" in xl.sheet_names:
+            daily = pd.read_excel(file, "Daily")
+            for col in ["Day", "Cash", "Card"]:
+                daily[col] = pd.to_numeric(daily.get(col, 0), errors="coerce").fillna(0)
+            daily["Signature"] = daily.get("Signature", "").fillna("")
+            st.session_state["daily_data"] = daily[["Day", "Cash", "Card", "Signature"]]
         total = month = year = None
         if "Info" in xl.sheet_names:
             info = pd.read_excel(file, "Info")
@@ -165,7 +176,8 @@ with st.expander("महिना save / history"):
                 "driver": st.session_state["driver_data"].copy(),
                 "month": st.session_state["month_name"],
                 "year": st.session_state["year_value"],
-                "total": st.session_state["total_value"]}
+                "total": st.session_state["total_value"],
+                "daily": st.session_state["daily_data"].copy()}
             st.success(f"{label} save भयो")
     with col2:
         if saved:
@@ -178,6 +190,8 @@ with st.expander("महिना save / history"):
                 st.session_state["month_name"] = data["month"]
                 st.session_state["year_value"] = data["year"]
                 st.session_state["total_value"] = data["total"]
+                if "daily" in data:
+                    st.session_state["daily_data"] = data["daily"].copy()
                 st.session_state["prev_days"] = calendar.monthrange(
                     data["year"], MONTHS.index(data["month"]) + 1)[1]
                 st.rerun()
@@ -218,22 +232,64 @@ if "prev_days" in st.session_state and st.session_state["prev_days"] != days_mon
 st.session_state["prev_days"] = days_month
 st.write(f"Cash&Card Tips Received from 1-{days_month} {month} {int(year)}")
 
+if st.session_state.pop("set_daily_mode", False):
+    st.session_state["total_mode"] = "हरेक दिनको tips बाट auto"
 mode = st.radio("Total tips कसरी लेख्ने?",
-                ["Total आफै लेख्ने", "Breakdown बाट बनाउने"], horizontal=True)
-with st.expander("दैनिक Cash / Card entry"):
-    daily = pd.DataFrame({"Day": range(1, days_month + 1),
-                          "Cash": [0.0] * days_month,
-                          "Card": [0.0] * days_month,
-                          "Signature": [""] * days_month})
-    daily = st.data_editor(daily, num_rows="fixed", disabled=["Day"],
-                           key=f"daily_{month}_{int(year)}_{days_month}")
-    st.write(f"Daily Cash जम्मा: {daily['Cash'].sum():.2f}")
-    st.write(f"Daily Card जम्मा: {daily['Card'].sum():.2f}")
-    if st.button("Daily जम्मा Breakdown मा राख्नुहोस्"):
-        st.session_state["cash_value"] = float(daily["Cash"].sum())
-        st.session_state["card_value"] = float(daily["Card"].sum())
+                ["Total आफै लेख्ने", "हरेक दिनको tips बाट auto", "Breakdown बाट बनाउने"],
+                horizontal=True, key="total_mode")
+with st.expander("हरेक दिनको tips add गर्ने / Daily tips", expanded=True):
+    daily = st.session_state["daily_data"].copy()
+    if len(daily) < days_month:
+        extra = pd.DataFrame({"Day": range(len(daily) + 1, days_month + 1),
+                              "Cash": [0.0] * (days_month - len(daily)),
+                              "Card": [0.0] * (days_month - len(daily)),
+                              "Signature": [""] * (days_month - len(daily))})
+        daily = pd.concat([daily, extra], ignore_index=True)
+    daily = daily.head(days_month).copy()
+    daily["Day"] = range(1, days_month + 1)
+    st.write("आजको Cash र Card लेखेर **Add गर्नुहोस्** थिच्नुहोस्। त्यो दिनमा आफै add हुन्छ।")
+    with st.form("daily_add_form", clear_on_submit=True):
+        c1, c2, c3 = st.columns(3)
+        with c1:
+            add_day = st.number_input("Day / दिन", min_value=1, max_value=days_month,
+                                      value=min(datetime.date.today().day, days_month), step=1)
+        with c2:
+            add_cash = st.number_input("Cash tips", min_value=0.0, value=0.0, step=1.0)
+        with c3:
+            add_card = st.number_input("Card tips", min_value=0.0, value=0.0, step=1.0)
+        if st.form_submit_button("आजको tips Add गर्नुहोस्"):
+            daily.loc[daily["Day"] == int(add_day), "Cash"] += float(add_cash)
+            daily.loc[daily["Day"] == int(add_day), "Card"] += float(add_card)
+            st.session_state["daily_data"] = daily
+            st.session_state["set_daily_mode"] = True
+            st.rerun()
+    daily["Total"] = daily["Cash"] + daily["Card"]
+    daily_edited = st.data_editor(daily, num_rows="fixed", disabled=["Day", "Total"],
+                                  key=f"daily_editor_{month}_{int(year)}_{days_month}")
+    daily_clean = daily_edited[["Day", "Cash", "Card", "Signature"]].copy()
+    if not daily_clean.equals(st.session_state["daily_data"].head(days_month)):
+        st.session_state["daily_data"] = daily_clean
         st.rerun()
-if mode == "Total आफै लेख्ने":
+    daily_cash = float(daily_clean["Cash"].sum())
+    daily_card = float(daily_clean["Card"].sum())
+    daily_total = daily_cash + daily_card
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Daily Cash जम्मा", f"{daily_cash:.0f}")
+    c2.metric("Daily Card जम्मा", f"{daily_card:.0f}")
+    c3.metric("हरेक दिनको जम्मा", f"{daily_total:.0f}")
+    st.caption("माथि हरेक दिनको tips बाट auto छान्दा यही जम्मा Total tips मा आफै set हुन्छ। App बन्द भए नजाओस् भनेर तल Excel download गरेर राख्नुहोस्।")
+if mode == "हरेक दिनको tips बाट auto":
+    c1, c2 = st.columns(2)
+    with c1:
+        other = st.number_input("अरू थप / Remarks", key="other_value")
+    with c2:
+        deduction = st.number_input("कटौती", min_value=0.0, key="deduction_value")
+    total = daily_total + other - deduction
+    st.session_state["cash_value"] = daily_cash
+    st.session_state["card_value"] = daily_card
+    st.session_state["total_value"] = total
+    st.success(f"Total tips auto set भयो: {total:.0f}")
+elif mode == "Total आफै लेख्ने":
     total = st.number_input("Total tips", min_value=0.0, key="total_value")
 else:
     c1, c2, c3, c4 = st.columns(4)
@@ -492,7 +548,8 @@ def make_excel():
     ws.page_setup.orientation = "portrait"
     for title, data in [("Dining", st.session_state["dining_data"]),
                         ("Kitchen", st.session_state["kitchen_data"]),
-                        ("Driver", driver_clean)]:
+                        ("Driver", driver_clean),
+                        ("Daily", st.session_state["daily_data"])]:
         sheet = wb.create_sheet(title)
         sheet.append(list(data.columns))
         for _, item in data.iterrows():
