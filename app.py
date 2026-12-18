@@ -269,3 +269,10 @@ st.dataframe(top5[["EMPLOYEE NAME", "Days", "Amount"]])
 st.subheader("Full नगर्नेहरू / Partial staff")
 partial_all = chart_data[chart_data["Days"] < month_days]
 st.dataframe(partial_all[["EMPLOYEE NAME", "Days", "Amount"]])
+csv_data = chart_data.to_csv(index=False)
+st.download_button(
+    "CSV download गर्नुहोस् / Download CSV",
+    data=csv_data,
+    file_name="tips.csv",
+    mime="text/csv",
+)
