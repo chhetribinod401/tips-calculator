@@ -132,3 +132,21 @@ st.download_button("CSV download", all_staff.to_csv(index=False),
 message = f"{month} tips\nTotal: {total:.2f}\nDining: {dining_pool:.2f}\nKitchen: {kitchen_pool:.2f}"
 st.text_area("Message copy गर्नुहोस्", message) 
 st.subheader("मिति / Date")
+st.write(st.date_input("मिति छान्नुहोस्"))
+
+st.subheader("प्रतिशत / Percent")
+if reste > 0:
+    st.write(f"Dining: {dining_pool / reste * 100:.0f}%")
+    st.write(f"Kitchen: {kitchen_pool / reste * 100:.0f}%")
+
+st.subheader("धेरै पाउने ५ जना / Top 5")
+top5 = all_staff.sort_values("Amount", ascending=False).head(5)
+st.dataframe(top5[["Name", "Days", "Amount"]])
+
+st.subheader("Full नगर्नेहरू / Partial staff")
+partial_all = all_staff[all_staff["Days"] < days_month]
+st.dataframe(partial_all[["Name", "Days", "Amount"]])
+
+st.subheader("Print / छाप्नुहोस्")
+print_text = f"{month}\nTotal tips: {total:.2f}\n\n" + all_staff[["Name", "Days", "Amount", "Signature"]].to_string(index=False)
+st.download_button("Print file download", print_text, "tips-print.txt")
