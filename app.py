@@ -434,78 +434,79 @@ if abs(total - paid) < 0.01:
     st.success("हिसाब मिल्यो / Total matched")
 else:
     st.error(f"हिसाब फरक: {total - paid:.2f}")
-st.subheader("📊 Amount / Reste Total")
-left, right = st.columns(2)
-left.metric("Dining Amount Total", f"{dining['Amount'].sum():.0f}")
-left.metric("Dining Reste Total", f"{dining['Reste'].sum():.0f}")
-left.metric("Dining Absent Total", int(dining["Absent"].sum()))
-left.metric("Dining Remarks Total", f"{dining['Remarks'].sum():.0f}")
-left.metric("Dining Adjustment Total", f"{dining['Adjustment'].sum():.0f}")
-right.metric("Kitchen Amount Total", f"{kitchen['Amount'].sum():.0f}")
-right.metric("Kitchen Reste Total", f"{kitchen['Reste'].sum():.0f}")
-right.metric("Kitchen Absent Total", int(kitchen["Absent"].sum()))
-right.metric("Kitchen Remarks Total", f"{kitchen['Remarks'].sum():.0f}")
-right.metric("Kitchen Adjustment Total", f"{kitchen['Adjustment'].sum():.0f}")
+with st.expander("📋 Report / list हरू (चाहिँदा खोल्नुहोस्)"):
+    st.subheader("📊 Amount / Reste Total")
+    left, right = st.columns(2)
+    left.metric("Dining Amount Total", f"{dining['Amount'].sum():.0f}")
+    left.metric("Dining Reste Total", f"{dining['Reste'].sum():.0f}")
+    left.metric("Dining Absent Total", int(dining["Absent"].sum()))
+    left.metric("Dining Remarks Total", f"{dining['Remarks'].sum():.0f}")
+    left.metric("Dining Adjustment Total", f"{dining['Adjustment'].sum():.0f}")
+    right.metric("Kitchen Amount Total", f"{kitchen['Amount'].sum():.0f}")
+    right.metric("Kitchen Reste Total", f"{kitchen['Reste'].sum():.0f}")
+    right.metric("Kitchen Absent Total", int(kitchen["Absent"].sum()))
+    right.metric("Kitchen Remarks Total", f"{kitchen['Remarks'].sum():.0f}")
+    right.metric("Kitchen Adjustment Total", f"{kitchen['Adjustment'].sum():.0f}")
 
-st.subheader("सबैभन्दा धेरै / कम पाउने")
-top = all_staff.loc[all_staff["Amount"].idxmax()]
-low = all_staff.loc[all_staff["Amount"].idxmin()]
-left, right = st.columns(2)
-left.metric("सबैभन्दा धेरै", f"{top['Amount']:.0f}", top["Name"])
-right.metric("सबैभन्दा कम", f"{low['Amount']:.0f}", low["Name"])
+    st.subheader("सबैभन्दा धेरै / कम पाउने")
+    top = all_staff.loc[all_staff["Amount"].idxmax()]
+    low = all_staff.loc[all_staff["Amount"].idxmin()]
+    left, right = st.columns(2)
+    left.metric("सबैभन्दा धेरै", f"{top['Amount']:.0f}", top["Name"])
+    right.metric("सबैभन्दा कम", f"{low['Amount']:.0f}", low["Name"])
 
-st.subheader("औसत / Average")
-left, right = st.columns(2)
-left.metric("Dining औसत", f"{dining['Amount'].mean():.0f}")
-right.metric("Kitchen औसत", f"{kitchen['Amount'].mean():.0f}")
-st.subheader("धेरै पाउने ५ जना / Top 5")
-top5 = all_staff.sort_values("Amount", ascending=False).head(5)
-st.dataframe(top5[["Name", "Days", "Amount"]], hide_index=True)
+    st.subheader("औसत / Average")
+    left, right = st.columns(2)
+    left.metric("Dining औसत", f"{dining['Amount'].mean():.0f}")
+    right.metric("Kitchen औसत", f"{kitchen['Amount'].mean():.0f}")
+    st.subheader("धेरै पाउने ५ जना / Top 5")
+    top5 = all_staff.sort_values("Amount", ascending=False).head(5)
+    st.dataframe(top5[["Name", "Days", "Amount"]], hide_index=True)
 
-st.subheader("Full नगर्नेहरू / Partial staff")
-partial_all = all_staff[(all_staff["Days"] < days_month) | (all_staff["HalfDays"] > 0)]
-st.dataframe(partial_all[["Name", "Days", "HalfDays", "Absent", "Amount"]], hide_index=True)
-st.subheader("Full गर्नेहरू / Full staff")
-full_all = all_staff[(all_staff["Days"] >= days_month) & (all_staff["HalfDays"] == 0)]
-st.dataframe(full_all[["Name", "Days", "Amount"]], hide_index=True)
+    st.subheader("Full नगर्नेहरू / Partial staff")
+    partial_all = all_staff[(all_staff["Days"] < days_month) | (all_staff["HalfDays"] > 0)]
+    st.dataframe(partial_all[["Name", "Days", "HalfDays", "Absent", "Amount"]], hide_index=True)
+    st.subheader("Full गर्नेहरू / Full staff")
+    full_all = all_staff[(all_staff["Days"] >= days_month) & (all_staff["HalfDays"] == 0)]
+    st.dataframe(full_all[["Name", "Days", "Amount"]], hide_index=True)
 
-st.subheader("Half / Training staff")
-half_all = all_staff[all_staff["HalfDays"] > 0]
-st.dataframe(half_all[["Name", "Days", "HalfDays", "Amount"]], hide_index=True)
-st.subheader("Advance लिएकाहरू")
-advance_all = all_staff[all_staff["Remarks"] > 0]
-st.dataframe(advance_all[["Name", "Amount", "Remarks", "Reste"]], hide_index=True)
+    st.subheader("Half / Training staff")
+    half_all = all_staff[all_staff["HalfDays"] > 0]
+    st.dataframe(half_all[["Name", "Days", "HalfDays", "Amount"]], hide_index=True)
+    st.subheader("Advance लिएकाहरू")
+    advance_all = all_staff[all_staff["Remarks"] > 0]
+    st.dataframe(advance_all[["Name", "Amount", "Remarks", "Reste"]], hide_index=True)
 
-st.subheader("नाम अनुसार / By name")
-by_name = all_staff.sort_values("Name")
-st.dataframe(by_name[["Name", "Days", "Amount", "Reste"]], hide_index=True)
-st.subheader("कम पाउने ५ जना / Lowest 5")
-low5 = all_staff.sort_values("Amount").head(5)
-st.dataframe(low5[["Name", "Days", "Amount"]], hide_index=True)
+    st.subheader("नाम अनुसार / By name")
+    by_name = all_staff.sort_values("Name")
+    st.dataframe(by_name[["Name", "Days", "Amount", "Reste"]], hide_index=True)
+    st.subheader("कम पाउने ५ जना / Lowest 5")
+    low5 = all_staff.sort_values("Amount").head(5)
+    st.dataframe(low5[["Name", "Days", "Amount"]], hide_index=True)
 
-st.subheader("Driver / प्रतिशत")
-left, right = st.columns(2)
-left.metric("Driver जम्मा", f"{driver_total:.0f}")
-left.metric("Driver संख्या", len(driver_clean))
-if reste_pool > 0:
-    right.metric("Dining प्रतिशत", f"{dining_pool / reste_pool * 100:.0f}%")
-    right.metric("Kitchen प्रतिशत", f"{kitchen_pool / reste_pool * 100:.0f}%")
+    st.subheader("Driver / प्रतिशत")
+    left, right = st.columns(2)
+    left.metric("Driver जम्मा", f"{driver_total:.0f}")
+    left.metric("Driver संख्या", len(driver_clean))
+    if reste_pool > 0:
+        right.metric("Dining प्रतिशत", f"{dining_pool / reste_pool * 100:.0f}%")
+        right.metric("Kitchen प्रतिशत", f"{kitchen_pool / reste_pool * 100:.0f}%")
 
-st.subheader("आजको मिति / Today")
-import datetime
-st.write(datetime.date.today())
-st.subheader("Dining हिस्सा")
-st.progress(0.75)
-st.write("75%")
+    st.subheader("आजको मिति / Today")
+    import datetime
+    st.write(datetime.date.today())
+    st.subheader("Dining हिस्सा")
+    st.progress(0.75)
+    st.write("75%")
 
-st.subheader("हिसाब सकियो")
-if st.button("हिसाब सकियो 🎉"):
-    st.balloons()
-    st.success("धन्यवाद Binod!")
-st.subheader("Lesson 100 Summary 🎉")
-st.markdown("# Tips हिसाब सकियो")
-st.write(f"Total tips: {total:.0f}")
-st.write(f"Dining: {len(dining)} जना, Kitchen: {len(kitchen)} जना")
+    st.subheader("हिसाब सकियो")
+    if st.button("हिसाब सकियो 🎉"):
+        st.balloons()
+        st.success("धन्यवाद Binod!")
+    st.subheader("Lesson 100 Summary 🎉")
+    st.markdown("# Tips हिसाब सकियो")
+    st.write(f"Total tips: {total:.0f}")
+    st.write(f"Dining: {len(dining)} जना, Kitchen: {len(kitchen)} जना")
 
 st.subheader("Staff संख्या आफै")
 c1, c2, c3 = st.columns(3)
