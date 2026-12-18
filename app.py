@@ -390,6 +390,13 @@ st.subheader("Advance लिएकाहरू")
 advance_all = all_staff[all_staff["Remarks"] > 0]
 st.dataframe(advance_all[["Name", "Amount", "Remarks", "Reste"]], hide_index=True)
 
+st.subheader("नाम अनुसार / By name")
+by_name = all_staff.sort_values("Name")
+st.dataframe(by_name[["Name", "Days", "Amount", "Reste"]], hide_index=True)
+st.subheader("कम पाउने ५ जना / Lowest 5")
+low5 = all_staff.sort_values("Amount").head(5)
+st.dataframe(low5[["Name", "Days", "Amount"]], hide_index=True)
+
 st.subheader("Staff संख्या आफै")
 c1, c2, c3 = st.columns(3)
 c1.metric("Dining staff", len(dining))
