@@ -155,5 +155,29 @@ st.download_button(
     T["download"],
     data=excel_file.getvalue(),
     file_name="tips-hisab.xlsx",
-    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    print_html = f"""
+<html><head><meta charset="utf-8">
+<style>
+body {{ font-family: sans-serif; }}
+table {{ border-collapse: collapse; width: 100%; margin-bottom: 24px; }}
+th, td {{ border: 1px solid #999; padding: 6px; text-align: left; }}
+</style></head><body>
+<h2>{T['title']}</h2>
+<p>Total tips: {total_tips:.2f} | Dining 75%: {dining_pool:.2f} |
+Kitchen 25%: {kitchen_pool:.2f}</p>
+<h3>Dining</h3>
+{dining_df.to_html(index=False)}
+<h3>Kitchen</h3>
+{kitchen_df.to_html(index=False)}
+<script>window.onload = function() {{ window.print(); }};</script>
+</body></html>
+"""
+
+st.download_button(
+    "Print गर्नुहोस् / Print",
+    data=print_html,
+    file_name="tips-print.html",
+    mime="text/html",
+)
 )
