@@ -76,14 +76,9 @@ def clean_driver(df):
     df["Amount"] = pd.to_numeric(df["Amount"], errors="coerce").fillna(0.0)
     df["Signature"] = df["Signature"].fillna("").astype(str)
     return df[["Name", "Days", "Amount", "Signature"]].reset_index(drop=True)
-    if "dining_data" not in st.session_state:
-    st.session_state["dining_data"] = make_staff(DINING_NAMES, DINING_DAYS, DINING_REMARKS)
-if "kitchen_data" not in st.session_state:
-    st.session_state["kitchen_data"] = make_staff(KITCHEN_NAMES, [31] * 16, KITCHEN_REMARKS)
-if "driver_data" not in st.session_state:
-    st.session_state["driver_data"] = pd.DataFrame({
-        "Name": ["Faruk", "Subair"], "Days": [30, 30],
-        "Amount": [40.0, 40.0], "Signature": ["", ""]})
+    if "dining_data" not in st.session_state: st.session_state["dining_data"] = make_staff(DINING_NAMES, DINING_DAYS, DINING_REMARKS)
+if "kitchen_data" not in st.session_state: st.session_state["kitchen_data"] = make_staff(KITCHEN_NAMES, [31] * 16, KITCHEN_REMARKS)
+if "driver_data" not in st.session_state: st.session_state["driver_data"] = pd.DataFrame({"Name": ["Faruk", "Subair"], "Days": [30, 30], "Amount": [40.0, 40.0], "Signature": ["", ""]})
 st.session_state.setdefault("month_name", "December")
 st.session_state.setdefault("year_value", 2025)
 st.session_state.setdefault("total_value", 17160.0)
