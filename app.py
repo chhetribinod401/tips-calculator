@@ -35,6 +35,19 @@ else:
     }
 st.title(T["title"])
 
+app_password = st.secrets.get("APP_PASSWORD", "")
+if app_password and not st.session_state.get("login_ok"):
+    typed = st.text_input("Password", type="password")
+    if st.button("Login"):
+        if typed == app_password:
+            st.session_state["login_ok"] = True
+            st.rerun()
+        else:
+            st.error("Password मिलेन / Wrong password")
+    st.stop()
+
+month_name = st.text_input("महिना / Month", value="December 2025")
+hisab_date = st.date_input("मिति / Date")
 total_tips = st.number_input(T["total"], min_value=0.0, value=17160.0, step=10.0)
 driver_amount = st.number_input(T["driver_amt"], min_value=0.0, value=40.0, step=5.0)
 driver_count = st.number_input(T["driver_no"], min_value=0, value=2, step=1)
@@ -92,6 +105,7 @@ def hisab(title, pool, names, days, half):
             "Days": days,
             "Half": half,
             "Advance": [0.0] * len(names),
+            "Signature": [""] * len(names),
         })
     col1, col2 = st.columns(2)
     with col1:
@@ -99,7 +113,7 @@ def hisab(title, pool, names, days, half):
         if st.button(T["add"], key=title + "_add") and new_name:
             row = pd.DataFrame([{
                 "EMPLOYEE NAME": new_name, "Days": month_days,
-                "Half": False, "Advance": 0.0,
+                "Half": False, "Advance": 0.0, "Signature": "",
             }])
             st.session_state[key] = pd.concat(
                 [st.session_state[key], row], ignore_index=True)
@@ -130,7 +144,7 @@ def hisab(title, pool, names, days, half):
         key=title + str(month_days) + str(round(pool, 2)),
         disabled=["Amount", "Reste"],
     )
-    new_data = edited[["EMPLOYEE NAME", "Days", "Half", "Advance"]]
+    new_data = edited[["EMPLOYEE NAME", "Days", "Half", "Advance", "Signature"]]
     if not new_data.equals(st.session_state[key]):
         st.session_state[key] = new_data
         st.rerun()
@@ -151,7 +165,10 @@ if saved_file is not None:
     if st.session_state.get("loaded_file") != file_id:
         dining_saved = pd.read_excel(saved_file, sheet_name="Dining")
         kitchen_saved = pd.read_excel(saved_file, sheet_name="Kitchen")
-        cols = ["EMPLOYEE NAME", "Days", "Half", "Advance"]
+        cols = ["EMPLOYEE NAME", "Days", "Half", "Advance", "Signature"]
+        for saved in [dining_saved, kitchen_saved]:
+            if "Signature" not in saved:
+                saved["Signature"] = ""
         st.session_state["Dining (75%)_data"] = dining_saved[cols]
         st.session_state["Kitchen (25%)_data"] = kitchen_saved[cols]
         st.session_state["loaded_file"] = file_id
@@ -163,6 +180,16 @@ kitchen_df = hisab("Kitchen (25%)", kitchen_pool,
                    kitchen_staff, [31] * len(kitchen_staff),
                    [False] * len(kitchen_staff))
 
+paid_total = dining_df["Amount"].sum() + kitchen_df["Amount"].sum() + driver_total
+difference = total_tips - paid_total
+st.subheader("जम्मा हिसाब check / Total check")
+st.write(f"Total tips: {total_tips:.2f}")
+st.write(f"बाँडिएको जम्मा / Paid total: {paid_total:.2f}")
+if abs(difference) < 0.01:
+    st.success("हिसाब मिल्यो / Total matched")
+else:
+    st.error(f"फरक / Difference: {difference:.2f}")
+
 excel_file = BytesIO()
 with pd.ExcelWriter(excel_file, engine="openpyxl") as writer:
     dining_df.to_excel(writer, sheet_name="Dining", index=False)
@@ -171,7 +198,7 @@ with pd.ExcelWriter(excel_file, engine="openpyxl") as writer:
 st.download_button(
     T["download"],
     data=excel_file.getvalue(),
-    file_name="tips-hisab.xlsx",
+    file_name="tips-" + month_name.replace(" ", "-") + ".xlsx",
     mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 )
 
@@ -184,6 +211,7 @@ table {{ border-collapse: collapse; width: 100%; margin-bottom: 24px; }}
 th, td {{ border: 1px solid #999; padding: 6px; text-align: left; }}
 </style></head><body>
 <h2>{T['title']}</h2>
+<p>{month_name} | {hisab_date}</p>
 <p>Total tips: {total_tips:.2f} | Dining 75%: {dining_pool:.2f} |
 Kitchen 25%: {kitchen_pool:.2f}</p>
 <h3>Dining</h3>
