@@ -53,4 +53,18 @@ def hisab(title, pool, names, days):
     if key not in st.session_state:
         st.session_state[key] = pd.DataFrame({
             "Name": names, "Days": days,
-            "Half": [False] * 24 + [True, True] if title == "Dining"
+            "Half": [False] * 24 + [True, True] if title == "Dining" else [False] * len(names),
+            "Advance": [0.0] * len(names),
+            "Signature": [""] * len(names)})
+    col1, col2 = st.columns(2)
+    with col1:
+        new = st.text_input("नयाँ नाम", key=title + "new")
+        if st.button("नाम थप्नुहोस्", key=title + "add") and new:
+            row = pd.DataFrame([{"Name": new, "Days": days_month,
+                                 "Half": False, "Advance": 0.0,
+                                 "Signature": ""}])
+            st.session_state[key] = pd.concat(
+                [st.session_state[key], row], ignore_index=True)
+            st.rerun()
+    with col2:
+        delete = st.selectbox("हटाउने नाम",
