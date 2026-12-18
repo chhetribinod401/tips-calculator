@@ -263,3 +263,6 @@ if search:
 st.subheader("औसत / Average")
 st.write(f"जम्मा staff / Total staff: {len(chart_data)}")
 st.write(f"औसत पाउने / Average amount: {chart_data['Amount'].mean():.2f}")
+st.subheader("धेरै पाउने ५ जना / Top 5")
+top5 = chart_data.sort_values("Amount", ascending=False).head(5)
+st.dataframe(top5[["EMPLOYEE NAME", "Days", "Amount"]])
