@@ -142,6 +142,21 @@ def hisab(title, pool, names, days, half):
     return df
 
 
+saved_file = st.file_uploader(
+    "Save गरेको Excel फेरि खोल्नुहोस् / Open saved Excel",
+    type=["xlsx"],
+)
+if saved_file is not None:
+    file_id = saved_file.name + str(saved_file.size)
+    if st.session_state.get("loaded_file") != file_id:
+        dining_saved = pd.read_excel(saved_file, sheet_name="Dining")
+        kitchen_saved = pd.read_excel(saved_file, sheet_name="Kitchen")
+        cols = ["EMPLOYEE NAME", "Days", "Half", "Advance"]
+        st.session_state["Dining (75%)_data"] = dining_saved[cols]
+        st.session_state["Kitchen (25%)_data"] = kitchen_saved[cols]
+        st.session_state["loaded_file"] = file_id
+        st.rerun()
+
 dining_df = hisab("Dining (75%)", dining_pool,
                   dining_staff, dining_days, dining_half)
 kitchen_df = hisab("Kitchen (25%)", kitchen_pool,
