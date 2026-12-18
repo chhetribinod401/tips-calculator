@@ -383,6 +383,13 @@ st.subheader("Full गर्नेहरू / Full staff")
 full_all = all_staff[(all_staff["Days"] >= days_month) & (all_staff["HalfDays"] == 0)]
 st.dataframe(full_all[["Name", "Days", "Amount"]], hide_index=True)
 
+st.subheader("Half / Training staff")
+half_all = all_staff[all_staff["HalfDays"] > 0]
+st.dataframe(half_all[["Name", "Days", "HalfDays", "Amount"]], hide_index=True)
+st.subheader("Advance लिएकाहरू")
+advance_all = all_staff[all_staff["Remarks"] > 0]
+st.dataframe(advance_all[["Name", "Amount", "Remarks", "Reste"]], hide_index=True)
+
 st.subheader("Staff संख्या आफै")
 c1, c2, c3 = st.columns(3)
 c1.metric("Dining staff", len(dining))
