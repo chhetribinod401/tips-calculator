@@ -397,6 +397,14 @@ st.subheader("कम पाउने ५ जना / Lowest 5")
 low5 = all_staff.sort_values("Amount").head(5)
 st.dataframe(low5[["Name", "Days", "Amount"]], hide_index=True)
 
+st.subheader("Driver / प्रतिशत")
+left, right = st.columns(2)
+left.metric("Driver जम्मा", f"{driver_total:.0f}")
+left.metric("Driver संख्या", len(driver_clean))
+if reste_pool > 0:
+    right.metric("Dining प्रतिशत", f"{dining_pool / reste_pool * 100:.0f}%")
+    right.metric("Kitchen प्रतिशत", f"{kitchen_pool / reste_pool * 100:.0f}%")
+
 st.subheader("Staff संख्या आफै")
 c1, c2, c3 = st.columns(3)
 c1.metric("Dining staff", len(dining))
