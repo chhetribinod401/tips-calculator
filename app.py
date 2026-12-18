@@ -53,6 +53,7 @@ def make_staff(names, days, remarks):
 
 def clean_staff(df):
     def clean_staff(df):
+    def clean_staff(df):
     df = df.copy()
     df["Name"] = df["Name"].astype(str)
     df["Days"] = pd.to_numeric(df["Days"], errors="coerce").fillna(0)
