@@ -143,3 +143,4 @@ st.dataframe(top5[["Name", "Days", "Amount"]])
 st.subheader("Full नगर्नेहरू / Partial staff")
 partial_all = all_staff[all_staff["Days"] < days_month]
 st.dataframe(partial_all[["Name", "Days", "Amount"]])
+st.write(st.date_input("मिति छान्नुहोस्"))
