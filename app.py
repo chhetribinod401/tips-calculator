@@ -130,4 +130,6 @@ st.download_button("Excel download", excel.getvalue(),
 st.download_button("CSV download", all_staff.to_csv(index=False),
                    "tips.csv", "text/csv")
 message = f"{month} tips\nTotal: {total:.2f}\nDining: {dining_pool:.2f}\nKitchen: {kitchen_pool:.2f}"
-st.text_area("Message copy गर्नुहोस्", message)                          
+st.text_area("Message copy गर्नुहोस्", message) 
+st.subheader("मिति / Date")
+st.write(st.date_input("मिति छान्नुहोस्"))
