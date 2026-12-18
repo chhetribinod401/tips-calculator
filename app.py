@@ -16,6 +16,7 @@ if lang == "नेपाली":
         "full_no": "Full दिन काम गर्ने",
         "full_amt": "Full दिन काम गर्नेले पाउने",
         "download": "Excel download गर्नुहोस्",
+        "print": "Print गर्नुहोस्",
     }
 else:
     T = {
@@ -30,6 +31,7 @@ else:
         "full_no": "Full-day staff",
         "full_amt": "Each full-day staff gets",
         "download": "Download Excel",
+        "print": "Print",
     }
 st.title(T["title"])
 
@@ -155,8 +157,11 @@ st.download_button(
     T["download"],
     data=excel_file.getvalue(),
     file_name="tips-hisab.xlsx",
-    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-    print_html = f"""
+    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+)
+
+
+print_html = f"""
 <html><head><meta charset="utf-8">
 <style>
 body {{ font-family: sans-serif; }}
@@ -179,5 +184,4 @@ st.download_button(
     data=print_html,
     file_name="tips-print.html",
     mime="text/html",
-)
 )
