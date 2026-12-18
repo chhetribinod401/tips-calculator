@@ -52,16 +52,21 @@ def make_staff(names, days, remarks):
         "Signature": [""] * len(names)})
 
 def clean_staff(df):
+    def clean_staff(df):
     df = df.copy()
     df["Name"] = df["Name"].astype(str)
     df["Days"] = pd.to_numeric(df["Days"], errors="coerce").fillna(0)
-    df["Half"] = df["Half"].astype(bool)
+    if "HalfDays" not in df and "Half" in df:
+        df["HalfDays"] = df["Days"].where(df["Half"].astype(bool), 0)
+    df["HalfDays"] = pd.to_numeric(df["HalfDays"], errors="coerce").fillna(0)
     df["Remarks"] = pd.to_numeric(df["Remarks"], errors="coerce").fillna(0.0)
     df["Signature"] = df["Signature"].fillna("").astype(str)
-    return df[["Name", "Days", "Half", "Remarks", "Signature"]].reset_index(drop=True)
-
-def clean_driver(df):
-    df = df.copy()
+    for col in ("Hide", "Delete"):
+        if col not in df:
+            df[col] = False
+        df[col] = df[col].fillna(False).astype(bool)
+    return df[["Name", "Days", "HalfDays", "Remarks", "Signature",
+               "Hide", "Delete"]].reset_index(drop=True)
     df["Name"] = df["Name"].astype(str)
     df["Days"] = pd.to_numeric(df["Days"], errors="coerce").fillna(0)
     df["Amount"] = pd.to_numeric(df["Amount"], errors="coerce").fillna(0.0)
@@ -262,8 +267,9 @@ def hisab(title, pool, key):
     with col1:
         new = st.text_input("नयाँ नाम", key=title + "new")
         if st.button("नाम थप्नुहोस्", key=title + "add") and new:
-            row = pd.DataFrame([{"Name": new, "Days": days_month, "Half": False,
-                                 "Remarks": 0.0, "Signature": ""}])
+            row = pd.DataFrame([{"Name": new, "Days": days_month, "HalfDays": 0,
+                                 "Remarks": 0.0, "Signature": "",
+                                 "Hide": False, "Delete": False}])
             st.session_state[key] = pd.concat(
                 [st.session_state[key], row], ignore_index=True)
             st.rerun()
@@ -274,44 +280,57 @@ def hisab(title, pool, key):
             data = st.session_state[key]
             st.session_state[key] = data[data["Name"] != delete].reset_index(drop=True)
             st.rerun()
-    df = st.session_state[key].copy()
+    df = clean_staff(st.session_state[key])
+    active = ~df["Hide"]
     per_day = pool / days_month if days_month else 0
-    per_person = per_day / len(df) if len(df) else 0
-    partial = df["Days"] < days_month
-    full = ~partial
-    df["Amount"] = df["Days"] * per_person
-    df.loc[df["Half"], "Amount"] /= 2
+    per_person = per_day / active.sum() if active.sum() else 0
+    partial = active & ((df["Days"] < days_month) | (df["HalfDays"] > 0))
+    full = active & ~partial
+    df["Amount"] = 0.0
+    df.loc[active, "Amount"] = (df.loc[active, "Days"]
+                                - df.loc[active, "HalfDays"] / 2) * per_person
     partial_total = df.loc[partial, "Amount"].sum()
     full_amount = (pool - partial_total) / full.sum() if full.sum() else 0
     df.loc[full, "Amount"] = full_amount
     exact_reste = df["Amount"] - df["Remarks"]
     df["Reste"] = exact_reste.apply(math.floor) if round_reste else exact_reste
     df["Adjustment"] = exact_reste - df["Reste"]
+    df.loc[~active, ["Reste", "Adjustment"]] = 0
     df.insert(0, "NO.", range(1, len(df) + 1))
     edited = st.data_editor(
         df, num_rows="dynamic", disabled=["NO.", "Amount", "Reste", "Adjustment"],
-        key=title + str(days_month) + str(round(pool, 2)) + str(len(df)) + str(round_reste))
+        key=title + str(days_month) + str(round(pool, 2)) + str(len(df))
+        + str(active.sum()) + str(round_reste))
     keep = clean_staff(edited)
-    if not keep.equals(st.session_state[key]):
+    if keep["Delete"].any():
+        keep = keep[~keep["Delete"]].reset_index(drop=True)
+        keep["Delete"] = False
         st.session_state[key] = keep
         st.rerun()
-    if df["Name"].duplicated().any():
+    if not keep.equals(clean_staff(st.session_state[key])):
+        st.session_state[key] = keep
+        st.rerun()
+    if df.loc[active, "Name"].duplicated().any():
         st.warning("एउटै नाम दुईचोटि छ, जाँच गर्नुहोस्")
-    if (df["Days"] > days_month).any():
+    if (df.loc[active, "Days"] > days_month).any():
         st.warning("कसैको दिन महिनाको दिनभन्दा धेरै छ")
-    if (df["Remarks"] > df["Amount"]).any():
+    if (df.loc[active, "HalfDays"] > df.loc[active, "Days"]).any():
+        st.warning("Half दिन जम्मा दिनभन्दा धेरै छ")
+    if (df.loc[active, "Remarks"] > df.loc[active, "Amount"]).any():
         st.warning("कसैको Remarks Amount भन्दा धेरै छ")
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric(f"{title} staff", len(df))
+    c1.metric(f"{title} staff", int(active.sum()))
     c2.metric("Amount per day", f"{per_day:.2f}")
     c3.metric("Per person per day", f"{per_person:.2f}")
     c4.metric("Full गर्नेले पाउने", f"{full_amount:.2f}")
     st.write(f"Full नगरेको: {partial.sum()} जना, जम्मा {partial_total:.2f}")
     st.write(f"Full गर्ने: {full.sum()} जना")
-    st.write(f"Remarks जम्मा: {df['Remarks'].sum():.2f} | "
-             f"Reste जम्मा: {df['Reste'].sum():.2f} | "
-             f"Adjustment: {df['Adjustment'].sum():.2f}")
-    return df
+    st.write(f"Remarks जम्मा: {df.loc[active, 'Remarks'].sum():.2f} | "
+             f"Reste जम्मा: {df.loc[active, 'Reste'].sum():.2f} | "
+             f"Adjustment: {df.loc[active, 'Adjustment'].sum():.2f}")
+    result = df[active].copy().reset_index(drop=True)
+    result["NO."] = range(1, len(result) + 1)
+    return result
 
 dining = hisab("Dining", dining_pool, "dining_data")
 kitchen = hisab("Kitchen", kitchen_pool, "kitchen_data")
