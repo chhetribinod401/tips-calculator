@@ -468,6 +468,15 @@ st.subheader("Dining हिस्सा")
 st.progress(0.75)
 st.write("75%")
 
+st.subheader("हिसाब सकियो")
+if st.button("हिसाब सकियो 🎉"):
+    st.balloons()
+    st.success("धन्यवाद Binod!")
+st.subheader("Lesson 100 Summary 🎉")
+st.markdown("# Tips हिसाब सकियो")
+st.write(f"Total tips: {total:.0f}")
+st.write(f"Dining: {len(dining)} जना, Kitchen: {len(kitchen)} जना")
+
 st.subheader("Staff संख्या आफै")
 c1, c2, c3 = st.columns(3)
 c1.metric("Dining staff", len(dining))
