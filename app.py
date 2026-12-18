@@ -361,6 +361,13 @@ right.metric("Kitchen Absent Total", int(kitchen["Absent"].sum()))
 right.metric("Kitchen Remarks Total", f"{kitchen['Remarks'].sum():.0f}")
 right.metric("Kitchen Adjustment Total", f"{kitchen['Adjustment'].sum():.0f}")
 
+st.subheader("सबैभन्दा धेरै / कम पाउने")
+top = all_staff.loc[all_staff["Amount"].idxmax()]
+low = all_staff.loc[all_staff["Amount"].idxmin()]
+left, right = st.columns(2)
+left.metric("सबैभन्दा धेरै", f"{top['Amount']:.0f}", top["Name"])
+right.metric("सबैभन्दा कम", f"{low['Amount']:.0f}", low["Name"])
+
 st.subheader("Staff संख्या आफै")
 c1, c2, c3 = st.columns(3)
 c1.metric("Dining staff", len(dining))
