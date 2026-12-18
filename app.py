@@ -76,9 +76,15 @@ def clean_driver(df):
     df["Amount"] = pd.to_numeric(df["Amount"], errors="coerce").fillna(0.0)
     df["Signature"] = df["Signature"].fillna("").astype(str)
     return df[["Name", "Days", "Amount", "Signature"]].reset_index(drop=True)
-    if "dining_data" not in st.session_state: st.session_state["dining_data"] = make_staff(DINING_NAMES, DINING_DAYS, DINING_REMARKS)
-if "kitchen_data" not in st.session_state: st.session_state["kitchen_data"] = make_staff(KITCHEN_NAMES, [31] * 16, KITCHEN_REMARKS)
-if "driver_data" not in st.session_state: st.session_state["driver_data"] = pd.DataFrame({"Name": ["Faruk", "Subair"], "Days": [30, 30], "Amount": [40.0, 40.0], "Signature": ["", ""]})
+
+if "dining_data" not in st.session_state:
+    st.session_state["dining_data"] = make_staff(DINING_NAMES, DINING_DAYS, DINING_REMARKS)
+if "kitchen_data" not in st.session_state:
+    st.session_state["kitchen_data"] = make_staff(KITCHEN_NAMES, [31] * 16, KITCHEN_REMARKS)
+if "driver_data" not in st.session_state:
+    st.session_state["driver_data"] = pd.DataFrame({
+        "Name": ["Faruk", "Subair"], "Days": [30, 30],
+        "Amount": [40.0, 40.0], "Signature": ["", ""]})
 st.session_state.setdefault("month_name", "December")
 st.session_state.setdefault("year_value", 2025)
 st.session_state.setdefault("total_value", 17160.0)
@@ -145,8 +151,9 @@ def parse_excel(file, sheet):
     driver = clean_driver(pd.DataFrame(
         drivers, columns=["Name", "Days", "Amount", "Signature"])) if drivers else st.session_state["driver_data"]
     return dining, kitchen, driver, total, None, None
-    with st.expander("महिना save / history"):
-     saved = st.session_state["saved_months"]
+
+with st.expander("महिना save / history"):
+    saved = st.session_state["saved_months"]
     col1, col2 = st.columns(2)
     with col1:
         if st.button("यो महिना save गर्नुहोस्"):
@@ -240,7 +247,8 @@ else:
     total = card + cash + other - deduction
     st.session_state["total_value"] = total
     st.success(f"Total tips: {total:.2f}")
-    st.subheader("Driver")
+
+st.subheader("Driver")
 driver_edited = st.data_editor(st.session_state["driver_data"], num_rows="dynamic",
                                key="driver_editor")
 driver_clean = clean_driver(driver_edited)
@@ -329,7 +337,8 @@ def hisab(title, pool, key):
     result = df[active].copy().reset_index(drop=True)
     result["NO."] = range(1, len(result) + 1)
     return result
-    dining = hisab("Dining", dining_pool, "dining_data")
+
+dining = hisab("Dining", dining_pool, "dining_data")
 kitchen = hisab("Kitchen", kitchen_pool, "kitchen_data")
 all_staff = pd.concat([dining, kitchen], ignore_index=True)
 paid = dining["Amount"].sum() + kitchen["Amount"].sum() + driver_total
@@ -419,7 +428,7 @@ def make_excel():
         cell = ws.cell(row, 3, float(value))
         cell.number_format = "0.00"
         row += 1
-          ws.print_area = f"A1:G{row - 1}"
+    ws.print_area = f"A1:G{row - 1}"
     ws.sheet_properties.pageSetUpPr.fitToPage = True
     ws.page_setup.fitToWidth = 1
     ws.page_setup.orientation = "portrait"
@@ -473,4 +482,4 @@ message = (f"{month} {int(year)} tips हिसाब\nTotal tips: {total:.2f}\n
            f"Kitchen 25%: {kitchen_pool:.2f}\nDining staff: {len(dining)} जना\n"
            f"Kitchen staff: {len(kitchen)} जना")
 st.text_area("Message copy गर्नुहोस्", message)
-st.caption("Tips Auto हिसाब - Binod")                       
+st.caption("Tips Auto हिसाब - Binod")
