@@ -36,6 +36,17 @@ driver_amount = st.number_input(T["driver_amt"], min_value=0.0, value=40.0, step
 driver_count = st.number_input(T["driver_no"], min_value=0, value=2, step=1)
 month_days = st.number_input(T["month"], min_value=1, value=31, step=1)
 
+if "prev_month" not in st.session_state:
+    st.session_state["prev_month"] = month_days
+if st.session_state["prev_month"] != month_days:
+    old_month = st.session_state["prev_month"]
+    for data_key in ["Dining (75%)_data", "Kitchen (25%)_data"]:
+        if data_key in st.session_state:
+            data = st.session_state[data_key]
+            data.loc[data["Days"] == old_month, "Days"] = month_days
+            st.session_state[data_key] = data
+    st.session_state["prev_month"] = month_days
+
 driver_total = driver_amount * driver_count
 reste = total_tips - driver_total
 dining_pool = reste * 0.75
@@ -111,7 +122,8 @@ def hisab(title, pool, names, days, half):
     df.loc[df["Days"] >= month_days, "Amount"] = full_amount
     df["Reste"] = df["Amount"] - df["Advance"]
     edited = st.data_editor(
-        df, num_rows="dynamic", key=title,
+        df, num_rows="dynamic",
+        key=title + str(month_days) + str(round(pool, 2)),
         disabled=["Amount", "Reste"],
     )
     new_data = edited[["EMPLOYEE NAME", "Days", "Half", "Advance"]]
