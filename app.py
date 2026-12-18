@@ -185,3 +185,16 @@ st.download_button(
     file_name="tips-print.html",
     mime="text/html",
 )
+
+st.subheader("नाम खोज्नुहोस् / Search name")
+search = st.text_input("नाम लेख्नुहोस् / Type name")
+if search:
+    all_staff = pd.concat([dining_df, kitchen_df], ignore_index=True)
+    found = all_staff[
+        all_staff["EMPLOYEE NAME"].str.contains(
+            search, case=False, na=False)
+    ]
+    if len(found) > 0:
+        st.dataframe(found)
+    else:
+        st.write("नाम भेटिएन / Name not found")
