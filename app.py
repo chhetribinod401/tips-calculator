@@ -238,6 +238,10 @@ st.download_button(
     mime="text/html",
 )
 
+st.subheader("कसले कति पाउँछ / Amount chart")
+chart_data = pd.concat([dining_df, kitchen_df], ignore_index=True)
+st.bar_chart(chart_data, x="EMPLOYEE NAME", y="Amount")
+
 st.subheader("नाम खोज्नुहोस् / Search name")
 search = st.text_input("नाम लेख्नुहोस् / Type name")
 if search:
