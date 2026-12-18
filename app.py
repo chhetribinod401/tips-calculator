@@ -405,6 +405,13 @@ if reste_pool > 0:
     right.metric("Dining प्रतिशत", f"{dining_pool / reste_pool * 100:.0f}%")
     right.metric("Kitchen प्रतिशत", f"{kitchen_pool / reste_pool * 100:.0f}%")
 
+st.subheader("आजको मिति / Today")
+import datetime
+st.write(datetime.date.today())
+st.subheader("Dining हिस्सा")
+st.progress(0.75)
+st.write("75%")
+
 st.subheader("Staff संख्या आफै")
 c1, c2, c3 = st.columns(3)
 c1.metric("Dining staff", len(dining))
