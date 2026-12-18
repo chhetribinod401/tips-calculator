@@ -190,6 +190,7 @@ with tab1:
 with tab2:
     st.dataframe(kitchen)
     with st.expander("सबै staff हेर्नुहोस्"):
+    with st.expander("सबै staff हेर्नुहोस्"):
     st.dataframe(all_staff)
     st.subheader("Dining हिस्सा")
 st.progress(0.75)
