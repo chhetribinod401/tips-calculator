@@ -241,6 +241,10 @@ st.download_button(
 st.subheader("कसले कति पाउँछ / Amount chart")
 chart_data = pd.concat([dining_df, kitchen_df], ignore_index=True)
 st.bar_chart(chart_data, x="EMPLOYEE NAME", y="Amount")
+top = chart_data.loc[chart_data["Amount"].idxmax()]
+low = chart_data.loc[chart_data["Amount"].idxmin()]
+st.success(f"सबैभन्दा धेरै / Highest: {top['EMPLOYEE NAME']} - {top['Amount']:.2f}")
+st.write(f"सबैभन्दा कम / Lowest: {low['EMPLOYEE NAME']} - {low['Amount']:.2f}")
 
 st.subheader("नाम खोज्नुहोस् / Search name")
 search = st.text_input("नाम लेख्नुहोस् / Type name")
