@@ -38,21 +38,45 @@ DINING_DAYS = [31, 31, 31, 31, 30, 31, 31, 31, 31, 31, 31, 31, 31,
 DINING_REMARKS = [0, 300, 0, 100, 50, 0, 28, 60, 10, 0, 0, 10, 0,
                   0, 30, 0, 0, 0, 30, 0, 0, 0, 0, 0, 0, 0]
 KITCHEN_NAMES = ["RAMESH BAHADUR CHHETRI", "JAI KISHAN CHINTAPALLI", "CHRISTIAN UBA",
- "def clean_staff(df): df = df.copy(); df["Name"] = df["Name"].astype(str); df["Days"] = pd.to_numeric(df["Days"], errors="coerce").fillna(0); df["HalfDays"] = pd.to_numeric(df["HalfDays"], errors="coerce").fillna(0) if "HalfDays" in df else (df["Days"].where(df["Half"].astype(bool), 0) if "Half" in df else 0); df["Remarks"] = pd.to_numeric(df["Remarks"], errors="coerce").fillna(0.0); df["Signature"] = df["Signature"].fillna("").astype(str); df["Hide"] = df["Hide"].fillna(False).astype(bool) if "Hide" in df else False; df["Delete"] = df["Delete"].fillna(False).astype(bool) if "Delete" in df else False; return df[["Name", "Days", "HalfDays", "Remarks", "Signature", "Hide", "Delete"]].reset_index(drop=True)
-def clean_driver(df): df = df.copy(); df["Name"] = df["Name"].astype(str); df["Days"] = pd.to_numeric(df["Days"], errors="coerce").fillna(0); df["Amount"] = pd.to_numeric(df["Amount"], errors="coerce").fillna(0.0); df["Signature"] = df["Signature"].fillna("").astype(str); return df[["Name", "Days", "Amount", "Signature"]].reset_index(drop=True)
+    "PASHUPATI BURAKOTI", "SAIMON CHHETRI", "NAYAN RAI", "SSERUGO JULIUS",
+    "GEORGE KESSE", "DOUGLAS DOE", "SHOHAG CHANDRA DAS", "JAMES BOTAH",
+    "ROBERT KIPMOL", "SEBEKA MAGAR", "JAMES BEREKOH", "SOLOMON BOATENG",
+    "ANTHONY NIGIGE"]
+KITCHEN_REMARKS = [50, 10, 0, 10, 10, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+def make_staff(names, days, remarks):
+    return pd.DataFrame({
+        "Name": names, "Days": days,
+        "HalfDays": [day if name.lower() in ("sanjay", "jag") else 0
+                     for name, day in zip(names, days)],
+        "Remarks": [float(x) for x in remarks],
+        "Signature": [""] * len(names),
+        "Hide": [False] * len(names), "Delete": [False] * len(names)})
+
+def clean_staff(df):
+    df = df.copy()
+    df["Name"] = df["Name"].astype(str)
+    df["Days"] = pd.to_numeric(df["Days"], errors="coerce").fillna(0)
+    if "HalfDays" not in df and "Half" in df:
+        df["HalfDays"] = df["Days"].where(df["Half"].astype(bool), 0)
+    df["HalfDays"] = pd.to_numeric(df["HalfDays"], errors="coerce").fillna(0)
+    df["Remarks"] = pd.to_numeric(df["Remarks"], errors="coerce").fillna(0.0)
+    df["Signature"] = df["Signature"].fillna("").astype(str)
     for col in ("Hide", "Delete"):
         if col not in df:
             df[col] = False
         df[col] = df[col].fillna(False).astype(bool)
     return df[["Name", "Days", "HalfDays", "Remarks", "Signature",
                "Hide", "Delete"]].reset_index(drop=True)
+
+def clean_driver(df):
+    df = df.copy()
     df["Name"] = df["Name"].astype(str)
     df["Days"] = pd.to_numeric(df["Days"], errors="coerce").fillna(0)
     df["Amount"] = pd.to_numeric(df["Amount"], errors="coerce").fillna(0.0)
     df["Signature"] = df["Signature"].fillna("").astype(str)
     return df[["Name", "Days", "Amount", "Signature"]].reset_index(drop=True)
-
-if "dining_data" not in st.session_state:
+    if "dining_data" not in st.session_state:
     st.session_state["dining_data"] = make_staff(DINING_NAMES, DINING_DAYS, DINING_REMARKS)
 if "kitchen_data" not in st.session_state:
     st.session_state["kitchen_data"] = make_staff(KITCHEN_NAMES, [31] * 16, KITCHEN_REMARKS)
@@ -104,12 +128,14 @@ def parse_excel(file, sheet):
                 drivers.append([name.title(), 30 if pd.isna(days) else days,
                                 40.0 if pd.isna(amount) else float(amount), ""])
             else:
-                rows.append([name, 31 if pd.isna(days) else days,
-                             name.lower() in ("sanjay", "jag"),
-                             0.0 if pd.isna(remarks) else float(remarks), ""])
+                worked = 31 if pd.isna(days) else days
+                rows.append([name, worked,
+                             worked if name.lower() in ("sanjay", "jag") else 0,
+                             0.0 if pd.isna(remarks) else float(remarks), "", False, False])
         if rows:
             tables.append(clean_staff(pd.DataFrame(
-                rows, columns=["Name", "Days", "Half", "Remarks", "Signature"])))
+                rows, columns=["Name", "Days", "HalfDays", "Remarks", "Signature",
+                               "Hide", "Delete"])))
     total = None
     for _, row in raw.iterrows():
         for j, value in enumerate(row):
@@ -124,8 +150,7 @@ def parse_excel(file, sheet):
     driver = clean_driver(pd.DataFrame(
         drivers, columns=["Name", "Days", "Amount", "Signature"])) if drivers else st.session_state["driver_data"]
     return dining, kitchen, driver, total, None, None
-
-with st.expander("महिना save / history"):
+    with st.expander("महिना save / history"):
     saved = st.session_state["saved_months"]
     col1, col2 = st.columns(2)
     with col1:
@@ -220,8 +245,7 @@ else:
     total = card + cash + other - deduction
     st.session_state["total_value"] = total
     st.success(f"Total tips: {total:.2f}")
-
-st.subheader("Driver")
+    st.subheader("Driver")
 driver_edited = st.data_editor(st.session_state["driver_data"], num_rows="dynamic",
                                key="driver_editor")
 driver_clean = clean_driver(driver_edited)
@@ -310,8 +334,7 @@ def hisab(title, pool, key):
     result = df[active].copy().reset_index(drop=True)
     result["NO."] = range(1, len(result) + 1)
     return result
-
-dining = hisab("Dining", dining_pool, "dining_data")
+    dining = hisab("Dining", dining_pool, "dining_data")
 kitchen = hisab("Kitchen", kitchen_pool, "kitchen_data")
 all_staff = pd.concat([dining, kitchen], ignore_index=True)
 paid = dining["Amount"].sum() + kitchen["Amount"].sum() + driver_total
@@ -395,12 +418,13 @@ def make_excel():
                          ("बाँकी", reste_pool), ("Dining 75%", dining_pool),
                          ("Kitchen 25%", kitchen_pool),
                          ("Remarks जम्मा", all_staff["Remarks"].sum()),
-                                          ("Adjustment", all_staff["Adjustment"].sum())]:
+                         ("Reste जम्मा", all_staff["Reste"].sum() + driver_total),
+                         ("Adjustment", all_staff["Adjustment"].sum())]:
         ws.cell(row, 2, label).font = bold
         cell = ws.cell(row, 3, float(value))
         cell.number_format = "0.00"
         row += 1
-    ws.print_area = f"A1:G{row - 1}"
+          ws.print_area = f"A1:G{row - 1}"
     ws.sheet_properties.pageSetUpPr.fitToPage = True
     ws.page_setup.fitToWidth = 1
     ws.page_setup.orientation = "portrait"
@@ -454,5 +478,4 @@ message = (f"{month} {int(year)} tips हिसाब\nTotal tips: {total:.2f}\n
            f"Kitchen 25%: {kitchen_pool:.2f}\nDining staff: {len(dining)} जना\n"
            f"Kitchen staff: {len(kitchen)} जना")
 st.text_area("Message copy गर्नुहोस्", message)
-st.caption("Tips Auto हिसाब - Binod")
-                         
+st.caption("Tips Auto हिसाब - Binod")                       
