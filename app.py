@@ -35,15 +35,17 @@ else:
     }
 st.title(T["title"])
 
+app_username = st.secrets.get("APP_USERNAME", "")
 app_password = st.secrets.get("APP_PASSWORD", "")
 if app_password and not st.session_state.get("login_ok"):
-    typed = st.text_input("Password", type="password")
+    typed_user = st.text_input("Username")
+    typed_pass = st.text_input("Password", type="password")
     if st.button("Login"):
-        if typed == app_password:
+        if typed_user == app_username and typed_pass == app_password:
             st.session_state["login_ok"] = True
             st.rerun()
         else:
-            st.error("Password मिलेन / Wrong password")
+            st.error("Username वा password मिलेन / Wrong username or password")
     st.stop()
 
 month_name = st.text_input("महिना / Month", value="December 2025")
