@@ -140,3 +140,6 @@ if reste > 0:
 st.subheader("धेरै पाउने ५ जना / Top 5")
 top5 = all_staff.sort_values("Amount", ascending=False).head(5)
 st.dataframe(top5[["Name", "Days", "Amount"]])
+st.subheader("Full नगर्नेहरू / Partial staff")
+partial_all = all_staff[all_staff["Days"] < days_month]
+st.dataframe(partial_all[["Name", "Days", "Amount"]])
