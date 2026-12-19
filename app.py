@@ -173,7 +173,7 @@ def parse_excel(file, sheet):
             else:
                 worked = 31 if pd.isna(days) else days
                 rows.append([name, worked,
-                             worked if name.lower() in ("sanjay", "jag") else 0,
+                             0,
                              0.0 if pd.isna(remarks) else float(remarks), "", False, False])
         if rows:
             tables.append(clean_staff(pd.DataFrame(
